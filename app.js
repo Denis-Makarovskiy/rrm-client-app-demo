@@ -34,8 +34,8 @@
       next: "Сегодня: итог дня и встреча с психологом",
     },
     aftercare: {
-      label: "Послелечка · неделя 4",
-      short: "Послелечка",
+      label: "Постлечебка · неделя 4",
+      short: "Постлечебка",
       title: "Фокус — перенести навыки в обычную жизнь",
       detail: "3 из 5 недельных обязательств отмечены",
       progress: 60,
@@ -67,8 +67,8 @@
       { id: "s3", date: "2026-08-27", start: "15:00", end: "15:30", title: "Контакт с командой", place: "Кабинет 2", owner: "Команда" },
     ],
     aftercare: [
-      { id: "a1", date: DEMO_DATE, start: "18:30", end: "19:30", title: "Онлайн-группа послелечки", place: "Видеовстреча", owner: "Ведущий группы" },
-      { id: "a2", date: "2026-08-27", start: "18:30", end: "19:30", title: "Встреча послелечки", place: "Видеовстреча", owner: "Ведущий группы" },
+      { id: "a1", date: DEMO_DATE, start: "18:30", end: "19:30", title: "Онлайн-группа постлечебки", place: "Видеовстреча", owner: "Ведущий группы" },
+      { id: "a2", date: "2026-08-27", start: "18:30", end: "19:30", title: "Встреча постлечебки", place: "Видеовстреча", owner: "Ведущий группы" },
     ],
     discharged: [],
   };
@@ -146,7 +146,7 @@
     { id: "main-1", title: "Основная программа · этап 1", note: "Базовые задания и регулярная работа", status: "done" },
     { id: "main-2", title: "Основная программа · этап 2", note: "Текущий фокус: говорить о важном", status: "current" },
     { id: "return", title: "Подготовка к возвращению", note: "План следующего периода", status: "upcoming" },
-    { id: "aftercare", title: "Послелечка", note: "Поддержка после основной программы", status: "upcoming" },
+    { id: "aftercare", title: "Постлечебка", note: "Поддержка после основной программы", status: "upcoming" },
   ];
 
   let state = loadState();
@@ -946,7 +946,7 @@
     const technical = kind === "tech";
     openSheet(technical ? "Техническая помощь" : "Психологическая поддержка", `
       <form class="form-grid" data-form="help" data-help-kind="${kind}">
-        ${technical ? "" : '<div class="field"><label for="helpRecipient">Кому</label><select id="helpRecipient" class="select-control" name="recipient"><option>Психолог Анна</option><option>Ведущий послелечки</option></select></div>'}
+        ${technical ? "" : '<div class="field"><label for="helpRecipient">Кому</label><select id="helpRecipient" class="select-control" name="recipient"><option>Психолог Анна</option><option>Ведущий постлечебки</option></select></div>'}
         <div class="field"><label for="helpText">Сообщение *</label><textarea id="helpText" class="textarea-control" name="text" required placeholder="Опишите, что произошло или какая поддержка нужна"></textarea></div>
         ${technical ? '<button class="button button-secondary button-wide" type="button" data-action="mock-attachment">＋ Прикрепить скриншот (симуляция)</button>' : '<button class="button button-soft button-wide" type="button" data-action="voice-help">🎙 Надиктовать (симуляция)</button>'}
         <button class="button button-primary button-wide" type="submit">Отправить</button>
