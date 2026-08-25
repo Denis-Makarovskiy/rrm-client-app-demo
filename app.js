@@ -90,6 +90,14 @@
     programFlowStage: 3,
     flowDetail: null,
     flowMood: "",
+    feedMood: "",
+    feedMoodShared: false,
+    feedTopicIndex: 0,
+    feedSelectedTopics: [],
+    feedTopicsShared: false,
+    feedTaskChoice: "",
+    feedVoiceRecorded: false,
+    feedDayMood: "",
     stage: "main",
     activeScreen: "today",
     calendarMode: "day",
@@ -188,6 +196,14 @@
     },
   ];
 
+  const feedTopics = [
+    { text: "Хочу домой", source: "вы добавили это сегодня" },
+    { text: "Скучаю по друзьям", source: "из вашей быстрой заметки" },
+    { text: "Страшно, что сорвусь", source: "из вашей личной повестки" },
+    { text: "Не сплю третью ночь", source: "вы отмечали это в дневнике" },
+    { text: "Злюсь на отца", source: "вы сами добавили тему к сессии" },
+  ];
+
   let state = loadState();
   let toastTimer = null;
   let recordingTimer = null;
@@ -267,10 +283,14 @@
   function render() {
     if (state.activeScreen === "calendar") state.activeScreen = "today";
     const isFlow = state.deviceMode === "flow";
+    const isClaude = state.deviceMode === "claude";
+    const isHybrid = state.deviceMode === "hybrid";
+    const isConcept = isClaude || isHybrid;
     document.body.dataset.deviceMode = state.deviceMode;
     deviceShell.classList.toggle("tablet-mode", state.deviceMode === "tablet");
     appShell.classList.toggle("flow-mode", isFlow);
-    const deviceLabel = state.deviceMode === "tablet" ? "планшетный" : isFlow ? "два потока" : "мобильный";
+    appShell.classList.toggle("concept-mode", isConcept);
+    const deviceLabel = state.deviceMode === "tablet" ? "планшетный" : isFlow ? "два потока" : isClaude ? "лента Claude" : isHybrid ? "гибрид" : "мобильный";
     deviceShell.setAttribute("aria-label", `RRM Client — ${deviceLabel} вариант`);
     document.querySelectorAll('[data-action="device-mode"]').forEach((button) => {
       const selected = button.dataset.deviceMode === state.deviceMode;
@@ -279,7 +299,7 @@
     });
     stageSelect.value = state.stage;
     const discharged = state.stage === "discharged";
-    appHeader.innerHTML = isFlow ? `
+    appHeader.innerHTML = isConcept ? "" : isFlow ? `
       <div class="header-copy">
         <p class="header-context">Дни × этапы</p>
         <h1 class="header-title">Мой маршрут</h1>
@@ -298,11 +318,17 @@
         <button class="icon-button" type="button" data-action="open-profile" aria-label="Профиль и режим макета">${icons.user}</button>
       </div>`;
 
-    bottomNav.classList.toggle("hidden", discharged || isFlow);
-    quickNoteFab.classList.toggle("hidden", discharged || isFlow);
-    screenRoot.style.bottom = discharged || isFlow ? "0" : "calc(73px + var(--safe-bottom))";
+    bottomNav.classList.toggle("hidden", discharged || isFlow || isConcept);
+    quickNoteFab.classList.toggle("hidden", discharged || isFlow || isConcept);
+    screenRoot.style.bottom = discharged || isFlow || isConcept ? "0" : "calc(73px + var(--safe-bottom))";
 
-    if (discharged) {
+    if (isClaude) {
+      screenRoot.innerHTML = `<div class="screen-enter concept-screen-enter">${renderClaudeFeed()}</div>`;
+      bottomNav.innerHTML = "";
+    } else if (isHybrid) {
+      screenRoot.innerHTML = `<div class="screen-enter concept-screen-enter">${renderHybridFeed()}</div>`;
+      bottomNav.innerHTML = "";
+    } else if (discharged) {
       screenRoot.innerHTML = `<div class="screen-enter">${renderDischarged()}</div>`;
       bottomNav.innerHTML = "";
     } else if (isFlow) {
@@ -337,6 +363,140 @@
         <div class="progress-track" aria-label="${escapeHtml(meta.detail)}"><div class="progress-fill" style="width:${meta.progress}%"></div></div>
         <p style="margin-top:7px;font-size:10px">${escapeHtml(meta.detail)}</p>
       </article>`;
+  }
+
+  function renderConceptStageChrome(variant) {
+    return `
+      <div class="concept-chrome">
+        <button class="concept-stage-button" type="button" data-action="concept-stage" aria-label="Этап 4 из 6 — открыть маршрут">
+          <span class="concept-story-track" aria-hidden="true">${programFlowStages.map((stage) => `<i class="${stage.status}"></i>`).join("")}</span>
+          <span class="concept-stage-copy"><small>${variant}</small><strong>Этап 4 · Основная программа · 38-й день</strong></span>
+        </button>
+        <button class="concept-help" type="button" data-action="open-help" aria-label="Помощь">?</button>
+      </div>`;
+  }
+
+  function renderConceptFooter(hint = "листай вверх ↑") {
+    return `<div class="concept-card-footer"><button type="button" data-action="concept-menu" aria-label="Всё остальное">⋯</button><span>${hint}</span></div>`;
+  }
+
+  function renderMoodInteraction() {
+    const moods = [["Тяжело", "😖"], ["Так себе", "🙁"], ["Никак", "😐"], ["Норм", "🙂"], ["Хорошо", "😌"]];
+    return `
+      <div class="concept-moods">${moods.map(([label, emoji]) => `<button type="button" class="${state.feedMood === label ? "active" : ""}" data-action="feed-mood" data-feed-mood="${label}" aria-label="${label}"><span>${emoji}</span><small>${label}</small></button>`).join("")}</div>
+      ${state.feedMood ? `<div class="concept-feedback"><strong>${state.feedMoodShared ? "Отправлено Анне · демо" : "Сохранено только для вас"}</strong><span>${state.feedMoodShared ? "Вы явно выбрали поделиться ответом." : "Ничего не отправляется без вашего решения."}</span>${state.feedMoodShared ? "" : '<button type="button" data-action="feed-share-mood">Поделиться с Анной</button>'}</div>` : '<p class="concept-soft-note">Один ответ — без формы и длинного дневника.</p>'}`;
+  }
+
+  function renderTopicInteraction() {
+    const topicIndex = Math.min(feedTopics.length, Math.max(0, state.feedTopicIndex || 0));
+    const topic = feedTopics[topicIndex];
+    if (!topic) {
+      return `
+        <div class="concept-topic-done">
+          <span>Готово</span>
+          <strong>Выбрано тем: ${state.feedSelectedTopics.length}</strong>
+          <p>${state.feedTopicsShared ? "Темы отправлены Анне · демонстрация." : "Пока они остаются только в вашей личной повестке."}</p>
+          ${state.feedTopicsShared ? "" : '<button class="concept-primary light" type="button" data-action="feed-share-topics">Отправить темы Анне</button>'}
+          <button class="concept-text-button" type="button" data-action="feed-reset-topics">Пройти ещё раз</button>
+        </div>`;
+    }
+    return `
+      <div class="concept-topic-progress"><span>Про что сегодня</span><strong>${topicIndex} из ${feedTopics.length}</strong></div>
+      <div class="concept-topic-deck">
+        <article><h3>${topic.text}</h3><p>${topic.source}</p></article>
+        <i></i><i></i>
+      </div>
+      <div class="concept-choice-row">
+        <button type="button" data-action="feed-topic-choice" data-feed-choice="skip">Не сейчас</button>
+        <button class="primary" type="button" data-action="feed-topic-choice" data-feed-choice="select">Это про меня</button>
+      </div>
+      <p class="concept-soft-note">Только ваши собственные записи и темы — никаких внутренних заметок команды.</p>`;
+  }
+
+  function renderTaskInteraction() {
+    if (state.feedTaskChoice) {
+      const now = state.feedTaskChoice === "now";
+      return `<div class="concept-feedback"><strong>${now ? "Задание открыто" : "Вернём в ленту в 20:00"}</strong><span>${now ? "Можно начать с одного короткого шага." : "Это не будет отмечено как просроченное."}</span><button type="button" data-action="feed-reset-task">Изменить решение</button></div>`;
+    }
+    return `<div class="concept-action-row"><button class="concept-primary" type="button" data-action="feed-task" data-feed-task="now">Сделать сейчас</button><button class="concept-secondary" type="button" data-action="feed-task" data-feed-task="later">Вечером</button></div>`;
+  }
+
+  function renderVoiceInteraction() {
+    return state.feedVoiceRecorded
+      ? `<div class="concept-feedback"><strong>Заметка сохранена локально</strong><span>Она остаётся вашей, пока вы сами не добавите её в дневник.</span><button type="button" data-action="feed-voice-reset">Записать заново</button></div>`
+      : `<button class="concept-record" type="button" data-action="feed-voice"><span>●</span><strong>Удерживайте и говорите</strong><small>В демо достаточно нажать</small></button>`;
+  }
+
+  function renderDayMoodInteraction() {
+    const moods = ["Тяжёлый", "Обычный", "Хороший"];
+    return `<div class="concept-day-moods">${moods.map((mood) => `<button type="button" class="${state.feedDayMood === mood ? "active" : ""}" data-action="feed-day-mood" data-feed-day-mood="${mood}">${mood}</button>`).join("")}</div>${state.feedDayMood ? `<div class="concept-feedback"><strong>Итог сохранён только для вас</strong><span>Можно добавить голосовую заметку позже.</span></div>` : ""}`;
+  }
+
+  function renderClaudeFeed() {
+    return `
+      <div class="concept-feed claude-feed" aria-label="Концепция Claude — лента дня">
+        <section id="claude-session" class="concept-card tone-terracotta">
+          ${renderConceptStageChrome("Вариант A · Лента Claude")}
+          <div class="concept-card-body"><p class="concept-kicker">Через 40 минут</p><h2>Сессия<br>с Анной</h2><p class="concept-description">Кабинет 3 · 50 минут</p><button class="concept-primary light" type="button" data-action="feed-jump" data-feed-target="claude-topics">Собрать темы →</button></div>
+          ${renderConceptFooter()}
+        </section>
+        <section id="claude-mood" class="concept-card tone-sky">
+          ${renderConceptStageChrome("Вариант A · Лента Claude")}
+          <div class="concept-card-body"><p class="concept-kicker">Один вопрос</p><h2>Как вы сейчас?</h2>${renderMoodInteraction()}</div>
+          ${renderConceptFooter()}
+        </section>
+        <section id="claude-topics" class="concept-card tone-violet">
+          ${renderConceptStageChrome("Вариант A · Лента Claude")}
+          <div class="concept-card-body topic-body">${renderTopicInteraction()}</div>
+          ${renderConceptFooter("выбор — кнопками или свайпом")}
+        </section>
+        <section id="claude-task" class="concept-card tone-sage">
+          ${renderConceptStageChrome("Вариант A · Лента Claude")}
+          <div class="concept-card-body"><p class="concept-kicker">От команды · до пятницы</p><h2>Выбрать два навыка для практики</h2><p class="concept-description">Ведущий группы · займёт около пяти минут.</p>${renderTaskInteraction()}</div>
+          ${renderConceptFooter()}
+        </section>
+        <section id="claude-voice" class="concept-card tone-ink">
+          ${renderConceptStageChrome("Вариант A · Лента Claude")}
+          <div class="concept-card-body"><p class="concept-kicker">Голосом · 20 секунд</p><h2>Как прошла группа?</h2>${renderVoiceInteraction()}</div>
+          ${renderConceptFooter()}
+        </section>
+        <section id="claude-summary" class="concept-card tone-amber">
+          ${renderConceptStageChrome("Вариант A · Лента Claude")}
+          <div class="concept-card-body"><p class="concept-kicker">21:30 · итог дня</p><h2>Каким был день?</h2>${renderDayMoodInteraction()}</div>
+          ${renderConceptFooter()}
+        </section>
+        <section id="claude-end" class="concept-card tone-cream">
+          ${renderConceptStageChrome("Вариант A · Лента Claude")}
+          <div class="concept-card-body end-body"><span class="concept-end-mark">✓</span><p class="concept-kicker">Дно ленты</p><h2>На сегодня всё</h2><p class="concept-description">Завтра в 10:00 — группа навыков. Больше ничего не требуется.</p><button class="concept-primary" type="button" data-action="feed-tomorrow">Что завтра</button></div>
+          ${renderConceptFooter("день закончен")}
+        </section>
+      </div>`;
+  }
+
+  function renderHybridDayPreview(day) {
+    return `<article class="hybrid-next-day"><div><span>${day.label}</span><h3>${day.date}</h3></div><strong>${day.items.length} дела</strong><div class="hybrid-next-items">${day.items.map((item) => `<button type="button" data-action="program-day-item" data-program-day="${day.id}" data-program-item="${day.items.indexOf(item)}"><span>${item.time}</span><strong>${item.title}</strong><small>${item.meta}</small></button>`).join("")}</div></article>`;
+  }
+
+  function renderHybridFeed() {
+    return `
+      <div class="hybrid-feed" aria-label="Гибридная концепция — лента и маршрут">
+        <header class="hybrid-route">
+          <div><p>Вариант B · Гибрид</p><button type="button" data-action="concept-stage"><strong>Основная программа · этап 2</strong><span>Точка 4 из 6 · впереди 2</span></button></div>
+          <button class="concept-help" type="button" data-action="open-help" aria-label="Помощь">?</button>
+          <div class="hybrid-stage-track" aria-hidden="true">${programFlowStages.map((stage) => `<i class="${stage.status}"></i>`).join("")}</div>
+        </header>
+        <div class="hybrid-day-heading"><span>Сегодня</span><h1>Вторник, 25 августа</h1><p>Лента показывает только то, что важно сейчас.</p></div>
+        <section id="hybrid-session" class="hybrid-card hero"><p class="concept-kicker">Через 40 минут</p><h2>Сессия с Анной</h2><p>Кабинет 3 · 50 минут</p><button class="concept-primary" type="button" data-action="feed-jump" data-feed-target="hybrid-topics">Собрать темы →</button></section>
+        <section id="hybrid-mood" class="hybrid-card mood"><p class="concept-kicker">Один вопрос</p><h2>Как вы сейчас?</h2>${renderMoodInteraction()}</section>
+        <section id="hybrid-topics" class="hybrid-card topics">${renderTopicInteraction()}</section>
+        <section id="hybrid-task" class="hybrid-card task"><p class="concept-kicker">От команды · до пятницы</p><h2>Выбрать два навыка для практики</h2><p>Ведущий группы · около пяти минут.</p>${renderTaskInteraction()}</section>
+        <section id="hybrid-voice" class="hybrid-card voice"><p class="concept-kicker">Голосом · 20 секунд</p><h2>Как прошла группа?</h2>${renderVoiceInteraction()}</section>
+        <section id="hybrid-summary" class="hybrid-card summary"><p class="concept-kicker">21:30 · итог дня</p><h2>Каким был день?</h2>${renderDayMoodInteraction()}</section>
+        <section id="hybrid-end" class="hybrid-card end"><span class="concept-end-mark">✓</span><p class="concept-kicker">На сегодня всё</p><h2>День закончен</h2><p>Ниже можно спокойно посмотреть, что будет дальше.</p></section>
+        <div class="hybrid-future"><div class="hybrid-future-heading"><span>↓ Следующие дни</span><small>не смешиваются с сегодняшними делами</small></div>${renderHybridDayPreview(programFlowDays[1])}${renderHybridDayPreview(programFlowDays[2])}</div>
+        <button class="hybrid-more" type="button" data-action="concept-menu">⋯ Всё остальное</button>
+        <p class="program-footnote">Лента отвечает на вопрос «что сейчас», маршрут — «где я», а следующие дни остаются видимыми ниже.</p>
+      </div>`;
   }
 
   function renderDayFlow() {
@@ -1022,10 +1182,33 @@
       <div class="stack">
         <article class="card"><div class="meta-row"><span class="pill">Демо-профиль</span><span class="badge">Алексей</span></div><h3 style="margin-bottom:5px">${escapeHtml(meta.label)}</h3><p class="caption">В реальном приложении этап приходит с сервера и не переключается клиентом.</p></article>
         <div class="field"><label for="mobileStageSelect">Режим просмотра прототипа</label><select id="mobileStageSelect" class="select-control">${Object.entries(stageMeta).map(([key, item]) => `<option value="${key}" ${state.stage === key ? "selected" : ""}>${escapeHtml(item.short)}</option>`).join("")}</select></div>
-        <div class="field"><span class="field-label">Вариант вёрстки</span><div class="device-switch device-switch-three" role="group" aria-label="Выбор варианта вёрстки"><button class="device-mode-button ${state.deviceMode === "phone" ? "active" : ""}" type="button" data-action="device-mode" data-device-mode="phone" aria-pressed="${state.deviceMode === "phone"}">Телефон</button><button class="device-mode-button ${state.deviceMode === "tablet" ? "active" : ""}" type="button" data-action="device-mode" data-device-mode="tablet" aria-pressed="${state.deviceMode === "tablet"}">Планшет</button><button class="device-mode-button ${state.deviceMode === "flow" ? "active" : ""}" type="button" data-action="device-mode" data-device-mode="flow" aria-pressed="${state.deviceMode === "flow"}">Два потока</button></div></div>
+        <div class="field"><span class="field-label">Вариант вёрстки</span><div class="device-switch device-switch-five" role="group" aria-label="Выбор варианта вёрстки"><button class="device-mode-button ${state.deviceMode === "phone" ? "active" : ""}" type="button" data-action="device-mode" data-device-mode="phone" aria-pressed="${state.deviceMode === "phone"}">Телефон</button><button class="device-mode-button ${state.deviceMode === "tablet" ? "active" : ""}" type="button" data-action="device-mode" data-device-mode="tablet" aria-pressed="${state.deviceMode === "tablet"}">Планшет</button><button class="device-mode-button ${state.deviceMode === "flow" ? "active" : ""}" type="button" data-action="device-mode" data-device-mode="flow" aria-pressed="${state.deviceMode === "flow"}">Два потока</button><button class="device-mode-button ${state.deviceMode === "claude" ? "active" : ""}" type="button" data-action="device-mode" data-device-mode="claude" aria-pressed="${state.deviceMode === "claude"}">Лента Claude</button><button class="device-mode-button ${state.deviceMode === "hybrid" ? "active" : ""}" type="button" data-action="device-mode" data-device-mode="hybrid" aria-pressed="${state.deviceMode === "hybrid"}">Гибрид</button></div></div>
         <button class="button button-secondary button-wide" type="button" data-action="toggle-demo-console">Показать панель демо</button>
         <button class="button button-secondary button-wide" type="button" data-action="legal-settings">Юридические настройки</button>
       </div>`, "Алексей · вымышленные данные");
+  }
+
+  function openConceptMenu() {
+    openSheet("Всё остальное", `
+      <div class="stack">
+        <div class="field"><span class="field-label">Сравнить две концепции</span><div class="device-switch" role="group" aria-label="Сравнение концепций"><button class="device-mode-button ${state.deviceMode === "claude" ? "active" : ""}" type="button" data-action="device-mode" data-device-mode="claude">Лента Claude</button><button class="device-mode-button ${state.deviceMode === "hybrid" ? "active" : ""}" type="button" data-action="device-mode" data-device-mode="hybrid">Гибрид</button></div></div>
+        <div class="concept-menu-list">
+          <button type="button" data-action="concept-open-main" data-screen="today"><strong>Календарь и неделя</strong><span>Все даты и личные события</span></button>
+          <button type="button" data-action="concept-open-main" data-screen="work"><strong>Мой план</strong><span>Задания, аналитики и темы к сессии</span></button>
+          <button type="button" data-action="concept-open-main" data-screen="diary"><strong>Архив записей</strong><span>Дневники, заметки и обзоры команды</span></button>
+          <button type="button" data-action="concept-open-main" data-screen="materials"><strong>Материалы</strong><span>Книги, видео и схемы</span></button>
+        </div>
+        <div class="privacy-note">Главный путь остаётся лентой. Эти разделы нужны для поиска и возвращения к прошлому, а не для ежедневного прохождения программы.</div>
+      </div>`, "Меню · демонстрация");
+  }
+
+  function openFeedTomorrow() {
+    const day = programFlowDays[1];
+    openSheet("Завтра", `
+      <div class="stack">
+        <article class="program-stage-sheet current"><span>${day.date}</span><p>Три понятных шага — без смешивания с сегодняшним днём.</p></article>
+        <div class="concept-menu-list">${day.items.map((item) => `<button type="button" data-action="program-day-item" data-program-day="${day.id}" data-program-item="${day.items.indexOf(item)}"><strong>${item.time} · ${item.title}</strong><span>${item.meta}</span></button>`).join("")}</div>
+      </div>`, "Следующий день · демонстрация");
   }
 
   function openConfirm(title, message, callback) {
@@ -1099,9 +1282,38 @@
     }
     if (action === "device-mode") {
       state.deviceMode = target.dataset.deviceMode;
+      if (["claude", "hybrid"].includes(state.deviceMode)) state.stage = "main";
+      closeSheet();
       render();
-      showToast(`Вариант: ${state.deviceMode === "tablet" ? "планшет" : state.deviceMode === "flow" ? "два потока" : "телефон"}`);
+      screenRoot.scrollTop = 0;
+      const modeLabels = { phone: "телефон", tablet: "планшет", flow: "два потока", claude: "лента Claude", hybrid: "гибрид" };
+      showToast(`Вариант: ${modeLabels[state.deviceMode] || "телефон"}`);
     }
+    if (action === "concept-stage") openProgramStageInfo("main-2");
+    if (action === "concept-menu") openConceptMenu();
+    if (action === "concept-open-main") {
+      state.deviceMode = "phone";
+      state.activeScreen = target.dataset.screen || "today";
+      closeSheet(); render(); screenRoot.scrollTop = 0;
+    }
+    if (action === "feed-jump") document.querySelector(`#${target.dataset.feedTarget}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (action === "feed-mood") { state.feedMood = target.dataset.feedMood; state.feedMoodShared = false; render(); }
+    if (action === "feed-share-mood") { state.feedMoodShared = true; render(); showToast("Отправка Анне симулирована"); }
+    if (action === "feed-topic-choice") {
+      const topic = feedTopics[state.feedTopicIndex];
+      if (topic && target.dataset.feedChoice === "select" && !state.feedSelectedTopics.includes(topic.text)) state.feedSelectedTopics.push(topic.text);
+      state.feedTopicIndex = Math.min(feedTopics.length, state.feedTopicIndex + 1);
+      state.feedTopicsShared = false;
+      render();
+    }
+    if (action === "feed-reset-topics") { state.feedTopicIndex = 0; state.feedSelectedTopics = []; state.feedTopicsShared = false; render(); }
+    if (action === "feed-share-topics") { state.feedTopicsShared = true; render(); showToast("Темы отправлены · демонстрация"); }
+    if (action === "feed-task") { state.feedTaskChoice = target.dataset.feedTask; render(); }
+    if (action === "feed-reset-task") { state.feedTaskChoice = ""; render(); }
+    if (action === "feed-voice") { state.feedVoiceRecorded = true; render(); showToast("Голосовая заметка симулирована"); }
+    if (action === "feed-voice-reset") { state.feedVoiceRecorded = false; render(); }
+    if (action === "feed-day-mood") { state.feedDayMood = target.dataset.feedDayMood; render(); }
+    if (action === "feed-tomorrow") openFeedTomorrow();
     if (action === "program-stage-info") openProgramStageInfo(target.dataset.programStage);
     if (action === "program-stage-step") moveProgramStage(target.dataset.programDirection);
     if (action === "program-stage-select") selectProgramStage(Number(target.dataset.programIndex));
