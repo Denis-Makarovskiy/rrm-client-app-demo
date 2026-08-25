@@ -3267,24 +3267,15 @@ body[data-device-mode="hybrid"] .app-shell.concept-mode .screen-root {
 }
 
 @media (max-width: 1319px) and (min-width: 761px) {
-  body[data-device-mode="tablet"] .workbench,
-  body[data-device-mode="flow"] .workbench,
-  body[data-device-mode="claude"] .workbench,
-  body[data-device-mode="hybrid"] .workbench {
+  body[data-device-mode="tablet"] .workbench {
     padding-top: 80px;
   }
 
-  body[data-device-mode="tablet"] .device-shell,
-  body[data-device-mode="flow"] .device-shell,
-  body[data-device-mode="claude"] .device-shell,
-  body[data-device-mode="hybrid"] .device-shell {
+  body[data-device-mode="tablet"] .device-shell {
     height: min(720px, calc(100vh - 112px));
   }
 
-  body[data-device-mode="tablet"] .tablet-preview-control,
-  body[data-device-mode="flow"] .tablet-preview-control,
-  body[data-device-mode="claude"] .tablet-preview-control,
-  body[data-device-mode="hybrid"] .tablet-preview-control {
+  body[data-device-mode="tablet"] .tablet-preview-control {
     top: 14px;
     left: 50%;
     display: flex;
@@ -3295,21 +3286,55 @@ body[data-device-mode="hybrid"] .app-shell.concept-mode .screen-root {
     transform: translateX(-50%);
   }
 
-  body[data-device-mode="tablet"] .preview-mode-actions,
-  body[data-device-mode="flow"] .preview-mode-actions,
-  body[data-device-mode="claude"] .preview-mode-actions,
-  body[data-device-mode="hybrid"] .preview-mode-actions {
+  body[data-device-mode="tablet"] .preview-mode-actions {
     display: flex;
     gap: 5px;
   }
 
-  body[data-device-mode="tablet"] .tablet-preview-control button,
-  body[data-device-mode="flow"] .tablet-preview-control button,
-  body[data-device-mode="claude"] .tablet-preview-control button,
-  body[data-device-mode="hybrid"] .tablet-preview-control button {
+  body[data-device-mode="tablet"] .tablet-preview-control button {
     min-height: 34px;
     padding: 6px 8px;
     white-space: nowrap;
+  }
+
+  body[data-device-mode="flow"] .workbench,
+  body[data-device-mode="claude"] .workbench,
+  body[data-device-mode="hybrid"] .workbench {
+    padding-top: 32px;
+  }
+
+  body[data-device-mode="flow"] .device-shell,
+  body[data-device-mode="claude"] .device-shell,
+  body[data-device-mode="hybrid"] .device-shell {
+    height: calc(100vh - 64px);
+    min-height: 700px;
+    max-height: 900px;
+  }
+
+  body[data-device-mode="flow"] .tablet-preview-control,
+  body[data-device-mode="claude"] .tablet-preview-control,
+  body[data-device-mode="hybrid"] .tablet-preview-control {
+    top: 32px;
+    left: max(8px, calc((100vw - 760px) / 2));
+    display: grid;
+    width: 146px;
+    padding: 14px;
+    transform: none;
+  }
+
+  body[data-device-mode="flow"] .preview-mode-actions,
+  body[data-device-mode="claude"] .preview-mode-actions,
+  body[data-device-mode="hybrid"] .preview-mode-actions {
+    display: grid;
+    gap: 6px;
+  }
+
+  body[data-device-mode="flow"] .tablet-preview-control button,
+  body[data-device-mode="claude"] .tablet-preview-control button,
+  body[data-device-mode="hybrid"] .tablet-preview-control button {
+    min-height: 40px;
+    padding: 8px 10px;
+    white-space: normal;
   }
 }
 
