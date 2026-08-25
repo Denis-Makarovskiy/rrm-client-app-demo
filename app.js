@@ -245,7 +245,11 @@
       bottomNav.innerHTML = navItems.map(([key, label, icon]) => `
         <button class="nav-button ${state.activeScreen === key ? "active" : ""}" type="button" data-nav="${key}" aria-current="${state.activeScreen === key ? "page" : "false"}">
           ${icon}<span>${label}</span>
-        </button>`).join("");
+        </button>`).join("") + (state.deviceMode === "tablet" ? `
+          <div class="tablet-device-control">
+            <span>Вариант просмотра</span>
+            <button type="button" data-action="device-mode" data-device-mode="phone">↙ Перейти к телефону</button>
+          </div>` : "");
     }
     saveState();
   }

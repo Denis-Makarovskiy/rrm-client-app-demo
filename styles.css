@@ -236,8 +236,8 @@ body[data-device-mode="tablet"] .bottom-nav {
   top: 25px;
   right: auto;
   width: 188px;
-  grid-template-columns: 1fr;
-  grid-template-rows: repeat(4, min-content);
+  display: flex;
+  flex-direction: column;
   align-content: start;
   gap: 7px;
   padding: 16px 12px;
@@ -252,6 +252,33 @@ body[data-device-mode="tablet"] .nav-button {
   min-height: 48px;
   padding: 10px 12px;
   font-size: 12px;
+  text-align: left;
+}
+
+body[data-device-mode="tablet"] .tablet-device-control {
+  display: grid;
+  gap: 7px;
+  margin-top: auto;
+  padding: 12px 4px 4px;
+  border-top: 1px solid var(--line);
+}
+
+body[data-device-mode="tablet"] .tablet-device-control span {
+  color: var(--quiet);
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+body[data-device-mode="tablet"] .tablet-device-control button {
+  min-height: 42px;
+  padding: 8px 10px;
+  border: 1px solid #d9ddcf;
+  border-radius: 12px;
+  color: var(--sage-dark);
+  background: var(--sage-pale);
+  font-size: 11px;
+  font-weight: 700;
   text-align: left;
 }
 
@@ -1517,6 +1544,10 @@ body[data-device-mode="tablet"] .quick-note-fab {
   display: none;
 }
 
+.tablet-device-control {
+  display: none;
+}
+
 .nav-button {
   display: grid;
   place-items: center;
@@ -1912,6 +1943,7 @@ fieldset.field {
     bottom: 0;
     left: 0;
     width: auto;
+    display: grid;
     grid-template-columns: repeat(4, 1fr);
     grid-template-rows: none;
     align-content: stretch;
@@ -1920,6 +1952,10 @@ fieldset.field {
     padding-left: 5px;
     border-top: 1px solid rgba(231, 234, 221, 0.9);
     border-right: 0;
+  }
+
+  body[data-device-mode="tablet"] .tablet-device-control {
+    display: none;
   }
 
   body[data-device-mode="tablet"] .nav-button {
