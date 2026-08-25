@@ -1796,9 +1796,23 @@ body[data-device-mode="flow"] .demo-console {
     left: 50%;
     display: flex;
     align-items: center;
+    gap: 8px;
     width: auto;
     padding: 7px 9px;
     transform: translateX(-50%);
+  }
+
+  body[data-device-mode="tablet"] .preview-mode-actions,
+  body[data-device-mode="flow"] .preview-mode-actions {
+    display: flex;
+    gap: 5px;
+  }
+
+  body[data-device-mode="tablet"] .tablet-preview-control button,
+  body[data-device-mode="flow"] .tablet-preview-control button {
+    min-height: 34px;
+    padding: 6px 8px;
+    white-space: nowrap;
   }
 }
 
