@@ -140,6 +140,15 @@
     { time: "До 21:30", title: "Итог дня", meta: "Короткий вечерний обзор", copy: "Соберите мысли дня и при желании вставьте заметки, которые уже успели сохранить.", action: "Подвести итог", tone: "blue" },
   ];
 
+  const programFlowStages = [
+    { id: "entry", title: "Вход и адаптация", note: "Знакомство с ритмом и командой", status: "done" },
+    { id: "stabilization", title: "Стабилизация", note: "Понятный распорядок и первые опоры", status: "done" },
+    { id: "main-1", title: "Основная программа · этап 1", note: "Базовые задания и регулярная работа", status: "done" },
+    { id: "main-2", title: "Основная программа · этап 2", note: "Текущий фокус: говорить о важном", status: "current" },
+    { id: "return", title: "Подготовка к возвращению", note: "План следующего периода", status: "upcoming" },
+    { id: "aftercare", title: "Послелечка", note: "Поддержка после основной программы", status: "upcoming" },
+  ];
+
   let state = loadState();
   let toastTimer = null;
   let recordingTimer = null;
@@ -222,7 +231,7 @@
     document.body.dataset.deviceMode = state.deviceMode;
     deviceShell.classList.toggle("tablet-mode", state.deviceMode === "tablet");
     appShell.classList.toggle("flow-mode", isFlow);
-    const deviceLabel = state.deviceMode === "tablet" ? "планшетный" : isFlow ? "поток дня" : "мобильный";
+    const deviceLabel = state.deviceMode === "tablet" ? "планшетный" : isFlow ? "два потока" : "мобильный";
     deviceShell.setAttribute("aria-label", `RRM Client — ${deviceLabel} вариант`);
     document.querySelectorAll('[data-action="device-mode"]').forEach((button) => {
       const selected = button.dataset.deviceMode === state.deviceMode;
@@ -233,8 +242,8 @@
     const discharged = state.stage === "discharged";
     appHeader.innerHTML = isFlow ? `
       <div class="header-copy">
-        <p class="header-context">Поток дня · 25 августа</p>
-        <h1 class="header-title">Сегодня</h1>
+        <p class="header-context">День × программа</p>
+        <h1 class="header-title">Мой маршрут</h1>
       </div>
       <div class="header-actions">
         <button class="icon-button assistant-button" type="button" data-action="open-lenochka" aria-label="Леночка — помощник по плану">✦</button>
@@ -296,8 +305,11 @@
     const index = Math.min(dayFlowSteps.length - 1, Math.max(0, state.dayFlowStep || 0));
     const step = dayFlowSteps[index];
     const status = index === 0 ? "Сейчас" : index < dayFlowSteps.length - 1 ? "Дальше" : "Вечером";
-    return `
+    const currentStageIndex = programFlowStages.findIndex((stage) => stage.status === "current");
+    const remainingStages = programFlowStages.filter((stage) => stage.status === "upcoming").length;
+    const dayFlow = `
       <div class="day-flow" data-flow-step="${index}">
+        <div class="flow-axis-label"><span>↔</span><strong>Поток дня</strong><small>листайте по горизонтали</small></div>
         <div class="flow-topline">
           <span>Сегодня · вторник, 25 августа</span>
           <span>${index + 1} / ${dayFlowSteps.length}</span>
@@ -319,6 +331,36 @@
           <div class="flow-dots" aria-hidden="true">${dayFlowSteps.map((_, itemIndex) => `<span class="${itemIndex === index ? "active" : ""}"></span>`).join("")}</div>
           <button class="flow-arrow" type="button" data-action="flow-step" data-flow-direction="next" ${index === dayFlowSteps.length - 1 ? "disabled" : ""} aria-label="Следующий шаг">→</button>
         </div>
+      </div>`;
+    return `
+      <div class="program-flow">
+        <article class="program-overview">
+          <div class="program-overview-top"><span class="program-axis-label">↓ Поток программы</span><span>Демо</span></div>
+          <h2>Вы на ${currentStageIndex + 1}-й точке из ${programFlowStages.length}</h2>
+          <p>${programFlowStages[currentStageIndex].title}</p>
+          <div class="program-progress" aria-label="Текущая точка ${currentStageIndex + 1} из ${programFlowStages.length}"><span style="width:${((currentStageIndex + 1) / programFlowStages.length) * 100}%"></span></div>
+          <div class="program-overview-stats"><strong>${currentStageIndex} этапа пройдено</strong><strong>${remainingStages} впереди</strong></div>
+        </article>
+        <div class="program-path" aria-label="Маршрут программы">
+          ${programFlowStages.map((programStage, stageIndex) => {
+            const stateLabel = programStage.status === "done" ? "Пройдено" : programStage.status === "current" ? "Вы здесь" : "Впереди";
+            const nodeContent = programStage.status === "done" ? "✓" : stageIndex + 1;
+            return `
+              <div class="program-stage-row ${programStage.status}">
+                <button class="program-node" type="button" data-action="program-stage-info" data-program-stage="${programStage.id}" aria-label="${programStage.title}: ${stateLabel}">${nodeContent}</button>
+                <div class="program-stage-content">
+                  <button class="program-stage-card" type="button" data-action="program-stage-info" data-program-stage="${programStage.id}">
+                    <span class="program-stage-state">${stateLabel}</span>
+                    <strong>${programStage.title}</strong>
+                    <small>${programStage.note}</small>
+                    <span class="program-stage-chevron">›</span>
+                  </button>
+                  ${programStage.status === "current" ? dayFlow : ""}
+                </div>
+              </div>`;
+          }).join("")}
+        </div>
+        <p class="program-footnote">Положение на маршруте показывает команда. В прототипе переходы между этапами не меняют программу.</p>
       </div>`;
   }
 
@@ -351,6 +393,26 @@
   function closeFlowDetail() {
     state.flowDetail = null;
     render();
+  }
+
+  function openProgramStageInfo(id) {
+    const index = programFlowStages.findIndex((stage) => stage.id === id);
+    const programStage = programFlowStages[index];
+    if (!programStage) return;
+    const statusCopy = {
+      done: ["Этап завершён", "Эта часть маршрута уже пройдена. Карточка остаётся видимой, чтобы сохранялось ощущение пути."],
+      current: ["Вы здесь", "На этом этапе раскрывается поток сегодняшнего дня: его шаги можно листать по горизонтали."],
+      upcoming: ["Этап впереди", "Он откроется после завершения текущей части программы и подтверждения перехода командой."],
+    }[programStage.status];
+    openSheet(programStage.title, `
+      <div class="stack">
+        <article class="program-stage-sheet ${programStage.status}">
+          <span>${statusCopy[0]} · точка ${index + 1} из ${programFlowStages.length}</span>
+          <p>${statusCopy[1]}</p>
+        </article>
+        <div class="privacy-note">Резидент не переводит себя между этапами самостоятельно. В рабочем приложении текущее положение приходит с сервера после решения команды.</div>
+        <button class="button button-secondary button-wide" type="button" data-action="close-sheet">Вернуться к маршруту</button>
+      </div>`, "Поток программы · демонстрация");
   }
 
   function renderTimeline(date = DEMO_DATE, limit = Infinity) {
@@ -898,7 +960,7 @@
       <div class="stack">
         <article class="card"><div class="meta-row"><span class="pill">Демо-профиль</span><span class="badge">Алексей</span></div><h3 style="margin-bottom:5px">${escapeHtml(meta.label)}</h3><p class="caption">В реальном приложении этап приходит с сервера и не переключается клиентом.</p></article>
         <div class="field"><label for="mobileStageSelect">Режим просмотра прототипа</label><select id="mobileStageSelect" class="select-control">${Object.entries(stageMeta).map(([key, item]) => `<option value="${key}" ${state.stage === key ? "selected" : ""}>${escapeHtml(item.short)}</option>`).join("")}</select></div>
-        <div class="field"><span class="field-label">Вариант вёрстки</span><div class="device-switch device-switch-three" role="group" aria-label="Выбор варианта вёрстки"><button class="device-mode-button ${state.deviceMode === "phone" ? "active" : ""}" type="button" data-action="device-mode" data-device-mode="phone" aria-pressed="${state.deviceMode === "phone"}">Телефон</button><button class="device-mode-button ${state.deviceMode === "tablet" ? "active" : ""}" type="button" data-action="device-mode" data-device-mode="tablet" aria-pressed="${state.deviceMode === "tablet"}">Планшет</button><button class="device-mode-button ${state.deviceMode === "flow" ? "active" : ""}" type="button" data-action="device-mode" data-device-mode="flow" aria-pressed="${state.deviceMode === "flow"}">Поток дня</button></div></div>
+        <div class="field"><span class="field-label">Вариант вёрстки</span><div class="device-switch device-switch-three" role="group" aria-label="Выбор варианта вёрстки"><button class="device-mode-button ${state.deviceMode === "phone" ? "active" : ""}" type="button" data-action="device-mode" data-device-mode="phone" aria-pressed="${state.deviceMode === "phone"}">Телефон</button><button class="device-mode-button ${state.deviceMode === "tablet" ? "active" : ""}" type="button" data-action="device-mode" data-device-mode="tablet" aria-pressed="${state.deviceMode === "tablet"}">Планшет</button><button class="device-mode-button ${state.deviceMode === "flow" ? "active" : ""}" type="button" data-action="device-mode" data-device-mode="flow" aria-pressed="${state.deviceMode === "flow"}">Два потока</button></div></div>
         <button class="button button-secondary button-wide" type="button" data-action="toggle-demo-console">Показать панель демо</button>
         <button class="button button-secondary button-wide" type="button" data-action="legal-settings">Юридические настройки</button>
       </div>`, "Алексей · вымышленные данные");
@@ -974,8 +1036,9 @@
     if (action === "device-mode") {
       state.deviceMode = target.dataset.deviceMode;
       render();
-      showToast(`Вариант: ${state.deviceMode === "tablet" ? "планшет" : state.deviceMode === "flow" ? "поток дня" : "телефон"}`);
+      showToast(`Вариант: ${state.deviceMode === "tablet" ? "планшет" : state.deviceMode === "flow" ? "два потока" : "телефон"}`);
     }
+    if (action === "program-stage-info") openProgramStageInfo(target.dataset.programStage);
     if (action === "flow-step") moveFlow(target.dataset.flowDirection);
     if (action === "flow-open") {
       state.flowDetail = Number(target.dataset.flowIndex);
@@ -1191,7 +1254,10 @@
 
   let flowTouchStartX = null;
   screenRoot.addEventListener("touchstart", (event) => {
-    if (state.deviceMode === "flow" && state.flowDetail === null) flowTouchStartX = event.changedTouches[0]?.clientX ?? null;
+    const startsInsideDayFlow = event.target.closest?.(".day-flow");
+    flowTouchStartX = state.deviceMode === "flow" && state.flowDetail === null && startsInsideDayFlow
+      ? event.changedTouches[0]?.clientX ?? null
+      : null;
   }, { passive: true });
   screenRoot.addEventListener("touchend", (event) => {
     if (state.deviceMode !== "flow" || state.flowDetail !== null || flowTouchStartX === null) return;

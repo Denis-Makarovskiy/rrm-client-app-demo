@@ -7,7 +7,7 @@
     <meta name="theme-color" content="#faf8f4" />
     <title>RRM Client — интерактивный макет</title>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2216%22 fill=%22%2391a083%22/%3E%3Ctext x=%2232%22 y=%2241%22 text-anchor=%22middle%22 font-size=%2228%22 fill=%22white%22%3ER%3C/text%3E%3C/svg%3E" />
-    <link rel="stylesheet" href="./styles.css?v=11" />
+    <link rel="stylesheet" href="./styles.css?v=12" />
   </head>
   <body>
     <div class="workbench">
@@ -36,9 +36,9 @@
           <div class="device-switch device-switch-three" role="group" aria-label="Выбор варианта вёрстки">
             <button class="device-mode-button active" type="button" data-action="device-mode" data-device-mode="phone" aria-pressed="true">Телефон</button>
             <button class="device-mode-button" type="button" data-action="device-mode" data-device-mode="tablet" aria-pressed="false">Планшет</button>
-            <button class="device-mode-button" type="button" data-action="device-mode" data-device-mode="flow" aria-pressed="false">Поток дня</button>
+            <button class="device-mode-button" type="button" data-action="device-mode" data-device-mode="flow" aria-pressed="false">Два потока</button>
           </div>
-          <p class="field-help">Телефон и планшет — основные варианты. «Поток дня» — упрощённый сценарий с листанием шагов.</p>
+          <p class="field-help">«Два потока» соединяют горизонтальные шаги дня и вертикальный маршрут программы.</p>
         </div>
 
         <div class="console-section console-checklist">
@@ -96,11 +96,11 @@
         <div class="preview-mode-actions">
           <button type="button" data-action="device-mode" data-device-mode="phone">Телефон</button>
           <button type="button" data-action="device-mode" data-device-mode="tablet">Планшет</button>
-          <button type="button" data-action="device-mode" data-device-mode="flow">Поток дня</button>
+          <button type="button" data-action="device-mode" data-device-mode="flow">Два потока</button>
         </div>
       </aside>
     </div>
 
-    <script src="./app.js?v=11" defer></script>
+    <script src="./app.js?v=12" defer></script>
   </body>
 </html>
