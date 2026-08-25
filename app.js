@@ -87,6 +87,7 @@
     version: 5,
     deviceMode: "phone",
     dayFlowStep: 0,
+    programFlowStage: 3,
     flowDetail: null,
     flowMood: "",
     stage: "main",
@@ -147,6 +148,44 @@
     { id: "main-2", title: "Основная программа · этап 2", note: "Текущий фокус: говорить о важном", status: "current" },
     { id: "return", title: "Подготовка к возвращению", note: "План следующего периода", status: "upcoming" },
     { id: "aftercare", title: "Постлечебка", note: "Поддержка после основной программы", status: "upcoming" },
+  ];
+
+  const programFlowDays = [
+    {
+      id: "today",
+      label: "Сегодня",
+      date: "Вторник, 25 августа",
+      items: dayFlowSteps.map((item, flowIndex) => ({ ...item, flowIndex })),
+    },
+    {
+      id: "tomorrow",
+      label: "Завтра",
+      date: "Среда, 26 августа",
+      items: [
+        { time: "10:00", title: "Группа навыков", meta: "Зал групп · 60 минут" },
+        { time: "После группы", title: "Быстрая заметка", meta: "Личная запись" },
+        { time: "До 21:30", title: "Итог дня", meta: "Короткий вечерний обзор" },
+      ],
+    },
+    {
+      id: "day-after",
+      label: "Послезавтра",
+      date: "Четверг, 27 августа",
+      items: [
+        { time: "До 14:00", title: "Темы к психологу", meta: "Личная повестка" },
+        { time: "15:30", title: "Плановая аналитика", meta: "Учебная комната" },
+        { time: "Вечером", title: "Самоанализ", meta: "Свободная запись" },
+      ],
+    },
+    {
+      id: "friday",
+      label: "Пятница",
+      date: "28 августа",
+      items: [
+        { time: "11:00", title: "Недельная планёрка", meta: "Зал групп · 30 минут" },
+        { time: "До 21:30", title: "Итог дня", meta: "Короткий вечерний обзор" },
+      ],
+    },
   ];
 
   let state = loadState();
@@ -242,7 +281,7 @@
     const discharged = state.stage === "discharged";
     appHeader.innerHTML = isFlow ? `
       <div class="header-copy">
-        <p class="header-context">День × программа</p>
+        <p class="header-context">Дни × этапы</p>
         <h1 class="header-title">Мой маршрут</h1>
       </div>
       <div class="header-actions">
@@ -302,71 +341,65 @@
 
   function renderDayFlow() {
     if (Number.isInteger(state.flowDetail)) return renderFlowDetail(state.flowDetail);
-    const index = Math.min(dayFlowSteps.length - 1, Math.max(0, state.dayFlowStep || 0));
-    const step = dayFlowSteps[index];
-    const status = index === 0 ? "Сейчас" : index < dayFlowSteps.length - 1 ? "Дальше" : "Вечером";
     const currentStageIndex = programFlowStages.findIndex((stage) => stage.status === "current");
-    const remainingStages = programFlowStages.filter((stage) => stage.status === "upcoming").length;
-    const dayFlow = `
-      <div class="day-flow" data-flow-step="${index}">
-        <div class="flow-axis-label"><span>↔</span><strong>Поток дня</strong><small>листайте по горизонтали</small></div>
-        <div class="flow-topline">
-          <span>Сегодня · вторник, 25 августа</span>
-          <span>${index + 1} / ${dayFlowSteps.length}</span>
-        </div>
-        <div class="flow-progress" aria-label="Шаг ${index + 1} из ${dayFlowSteps.length}">
-          ${dayFlowSteps.map((_, itemIndex) => `<span class="${itemIndex <= index ? "done" : ""}"></span>`).join("")}
-        </div>
-        <article class="flow-card ${step.tone}">
-          <div class="flow-card-top"><span class="flow-status">${status}</span><span class="flow-time">${step.time}</span></div>
-          <div class="flow-number">${String(index + 1).padStart(2, "0")}</div>
-          <h2>${step.title}</h2>
-          <p class="flow-meta">${step.meta}</p>
-          <p class="flow-copy">${step.copy}</p>
-          <button class="flow-primary-action" type="button" data-action="flow-open" data-flow-index="${index}">${step.action}</button>
-        </article>
-        <p class="flow-hint">Листайте карточки влево или вправо</p>
-        <div class="flow-controls">
-          <button class="flow-arrow" type="button" data-action="flow-step" data-flow-direction="prev" ${index === 0 ? "disabled" : ""} aria-label="Предыдущий шаг">←</button>
-          <div class="flow-dots" aria-hidden="true">${dayFlowSteps.map((_, itemIndex) => `<span class="${itemIndex === index ? "active" : ""}"></span>`).join("")}</div>
-          <button class="flow-arrow" type="button" data-action="flow-step" data-flow-direction="next" ${index === dayFlowSteps.length - 1 ? "disabled" : ""} aria-label="Следующий шаг">→</button>
-        </div>
-      </div>`;
+    const selectedStageIndex = Math.min(programFlowStages.length - 1, Math.max(0, Number.isInteger(state.programFlowStage) ? state.programFlowStage : currentStageIndex));
+    const selectedStage = programFlowStages[selectedStageIndex];
+    const stateLabel = selectedStage.status === "done" ? "Пройдено" : selectedStage.status === "current" ? "Вы здесь" : "Впереди";
+    const unavailableCopy = selectedStage.status === "done"
+      ? "Этот этап завершён. Дни остаются в истории программы."
+      : "Расписание появится после перехода на этот этап.";
     return `
       <div class="program-flow">
-        <article class="program-overview">
-          <div class="program-overview-top"><span class="program-axis-label">↓ Поток программы</span><span>Демо</span></div>
-          <h2>Вы на ${currentStageIndex + 1}-й точке из ${programFlowStages.length}</h2>
-          <p>${programFlowStages[currentStageIndex].title}</p>
-          <div class="program-progress" aria-label="Текущая точка ${currentStageIndex + 1} из ${programFlowStages.length}"><span style="width:${((currentStageIndex + 1) / programFlowStages.length) * 100}%"></span></div>
-          <div class="program-overview-stats"><strong>${currentStageIndex} этапа пройдено</strong><strong>${remainingStages} впереди</strong></div>
-        </article>
-        <div class="program-path" aria-label="Маршрут программы">
-          ${programFlowStages.map((programStage, stageIndex) => {
-            const stateLabel = programStage.status === "done" ? "Пройдено" : programStage.status === "current" ? "Вы здесь" : "Впереди";
-            const nodeContent = programStage.status === "done" ? "✓" : stageIndex + 1;
-            return `
-              <div class="program-stage-row ${programStage.status}">
-                <button class="program-node" type="button" data-action="program-stage-info" data-program-stage="${programStage.id}" aria-label="${programStage.title}: ${stateLabel}">${nodeContent}</button>
-                <div class="program-stage-content">
-                  <button class="program-stage-card" type="button" data-action="program-stage-info" data-program-stage="${programStage.id}">
-                    <span class="program-stage-state">${stateLabel}</span>
-                    <strong>${programStage.title}</strong>
-                    <small>${programStage.note}</small>
-                    <span class="program-stage-chevron">›</span>
-                  </button>
-                  ${programStage.status === "current" ? dayFlow : ""}
-                </div>
-              </div>`;
-          }).join("")}
-        </div>
-        <p class="program-footnote">Положение на маршруте показывает команда. В прототипе переходы между этапами не меняют программу.</p>
+        <section class="program-stage-slider ${selectedStage.status}" data-program-stage-slider data-program-stage-index="${selectedStageIndex}" aria-label="Этап ${selectedStageIndex + 1} из ${programFlowStages.length}">
+          <div class="stage-slider-top"><span>↔ Этапы программы</span><small>листайте вправо или влево</small></div>
+          <div class="stage-slide-card">
+            <span class="stage-slide-state">${stateLabel}</span>
+            <strong>${selectedStage.title}</strong>
+            <p>${selectedStage.note}</p>
+            <button type="button" data-action="program-stage-info" data-program-stage="${selectedStage.id}">Подробнее об этапе</button>
+          </div>
+          <div class="stage-slide-controls">
+            <button class="stage-slide-arrow" type="button" data-action="program-stage-step" data-program-direction="prev" ${selectedStageIndex === 0 ? "disabled" : ""} aria-label="Предыдущий этап">←</button>
+            <div class="stage-slide-dots" role="group" aria-label="Выбор этапа">
+              ${programFlowStages.map((programStage, stageIndex) => `<button type="button" class="${stageIndex === selectedStageIndex ? "active" : ""} ${programStage.status}" data-action="program-stage-select" data-program-index="${stageIndex}" aria-label="${programStage.title}" aria-pressed="${stageIndex === selectedStageIndex}"></button>`).join("")}
+            </div>
+            <span class="stage-slide-count">${selectedStageIndex + 1} / ${programFlowStages.length}</span>
+            <button class="stage-slide-arrow" type="button" data-action="program-stage-step" data-program-direction="next" ${selectedStageIndex === programFlowStages.length - 1 ? "disabled" : ""} aria-label="Следующий этап">→</button>
+          </div>
+          <p class="stage-current-point">Ваша текущая точка — ${currentStageIndex + 1} из ${programFlowStages.length}</p>
+        </section>
+        <section class="vertical-days" aria-label="Дни выбранного этапа">
+          <div class="vertical-days-heading"><span>↓ Дни этапа</span><small>прокручивайте вниз</small></div>
+          ${programFlowDays.map((day, dayIndex) => `
+            <article class="program-day-card ${day.id === "today" ? "today" : ""} ${selectedStage.status !== "current" ? "unavailable" : ""}">
+              <div class="program-day-head">
+                <div><span>${day.label}</span><h2>${day.date}</h2></div>
+                <strong>${selectedStage.status === "current" ? `${day.items.length} ${day.items.length === 4 ? "шага" : "дела"}` : stateLabel}</strong>
+              </div>
+              ${selectedStage.status === "current" ? `
+                <div class="program-day-items">
+                  ${day.items.map((item, itemIndex) => {
+                    const isTodayItem = Number.isInteger(item.flowIndex);
+                    const itemState = isTodayItem ? (item.flowIndex === state.dayFlowStep ? "Сейчас" : item.flowIndex < state.dayFlowStep ? "Ранее" : "Дальше") : "";
+                    return `<button class="program-day-item ${isTodayItem && item.flowIndex === state.dayFlowStep ? "active" : ""}" type="button" data-action="${isTodayItem ? "flow-open" : "program-day-item"}" ${isTodayItem ? `data-flow-index="${item.flowIndex}"` : `data-program-day="${day.id}" data-program-item="${itemIndex}"`}>
+                      <span class="program-day-time">${item.time}</span>
+                      <span class="program-day-copy"><strong>${item.title}</strong><small>${item.meta}</small></span>
+                      ${itemState ? `<span class="program-day-state">${itemState}</span>` : '<span class="program-day-chevron">›</span>'}
+                    </button>`;
+                  }).join("")}
+                </div>` : `
+                <button class="program-day-unavailable" type="button" data-action="program-stage-info" data-program-stage="${selectedStage.id}">
+                  <span>${selectedStage.status === "done" ? "✓" : "○"}</span><strong>${unavailableCopy}</strong><small>Нажмите, чтобы узнать об этапе</small>
+                </button>`}
+            </article>`).join("")}
+        </section>
+        <p class="program-footnote">По вертикали — дни выбранного этапа. По горизонтали — этапы программы. Текущий этап устанавливает команда.</p>
       </div>`;
   }
 
   function renderFlowDetail(index) {
     const step = dayFlowSteps[index];
-    const back = `<button class="flow-back" type="button" data-action="flow-close">← К шагам дня</button>`;
+    const back = `<button class="flow-back" type="button" data-action="flow-close">← К дням этапа</button>`;
     const meta = `<div class="flow-detail-meta"><span>${step.time}</span><span>${step.meta}</span></div>`;
     if (index === 0) {
       return `<div class="flow-detail"><div class="flow-detail-head">${back}<span>Шаг 1</span></div><article class="flow-detail-card sage"><p class="flow-detail-kicker">Сегодня</p><h2>ПДГ</h2>${meta}<div class="flow-detail-block"><strong>Перед началом</strong><p>Откройте карточку, чтобы быстро сверить время, место и свой вопрос на встречу.</p></div><div class="flow-detail-block"><strong>После группы</strong><p>Можно сразу перейти к следующему шагу или оставить короткую заметку для себя.</p></div><button class="flow-primary-action" type="button" data-action="flow-next-detail">Дальше: сессия</button></article></div>`;
@@ -390,6 +423,20 @@
     render();
   }
 
+  function selectProgramStage(index) {
+    const next = Math.min(programFlowStages.length - 1, Math.max(0, Number(index)));
+    if (!Number.isInteger(next) || next === state.programFlowStage) return;
+    state.programFlowStage = next;
+    state.flowDetail = null;
+    render();
+  }
+
+  function moveProgramStage(direction) {
+    const currentStageIndex = programFlowStages.findIndex((stage) => stage.status === "current");
+    const selected = Number.isInteger(state.programFlowStage) ? state.programFlowStage : currentStageIndex;
+    selectProgramStage(selected + (direction === "next" ? 1 : -1));
+  }
+
   function closeFlowDetail() {
     state.flowDetail = null;
     render();
@@ -401,7 +448,7 @@
     if (!programStage) return;
     const statusCopy = {
       done: ["Этап завершён", "Эта часть маршрута уже пройдена. Карточка остаётся видимой, чтобы сохранялось ощущение пути."],
-      current: ["Вы здесь", "На этом этапе раскрывается поток сегодняшнего дня: его шаги можно листать по горизонтали."],
+      current: ["Вы здесь", "На этом этапе дни идут вертикально: сегодня, завтра и следующие даты. Сами этапы листаются по горизонтали."],
       upcoming: ["Этап впереди", "Он откроется после завершения текущей части программы и подтверждения перехода командой."],
     }[programStage.status];
     openSheet(programStage.title, `
@@ -413,6 +460,21 @@
         <div class="privacy-note">Резидент не переводит себя между этапами самостоятельно. В рабочем приложении текущее положение приходит с сервера после решения команды.</div>
         <button class="button button-secondary button-wide" type="button" data-action="close-sheet">Вернуться к маршруту</button>
       </div>`, "Поток программы · демонстрация");
+  }
+
+  function openProgramDayItem(dayId, itemIndex) {
+    const day = programFlowDays.find((item) => item.id === dayId);
+    const item = day?.items[Number(itemIndex)];
+    if (!day || !item) return;
+    openSheet(item.title, `
+      <div class="stack">
+        <article class="program-stage-sheet current">
+          <span>${day.label} · ${item.time}</span>
+          <p>${item.meta}</p>
+        </article>
+        <div class="privacy-note">Это демонстрация будущего дня. В рабочем приложении детали и изменения расписания придут от команды.</div>
+        <button class="button button-secondary button-wide" type="button" data-action="close-sheet">Вернуться к дням</button>
+      </div>`, day.date);
   }
 
   function renderTimeline(date = DEMO_DATE, limit = Infinity) {
@@ -1018,6 +1080,7 @@
     if (action === "lenochka-intent") openLenochka(target.dataset.lenochkaIntent);
     if (action === "lenochka-open-flow") {
       state.deviceMode = "flow";
+      state.programFlowStage = programFlowStages.findIndex((stage) => stage.status === "current");
       state.dayFlowStep = Number(target.dataset.flowStep);
       state.flowDetail = Number(target.dataset.flowStep);
       closeSheet();
@@ -1027,6 +1090,7 @@
       const topic = state.topics.find((item) => item.id === target.dataset.topicId);
       if (!topic) return;
       state.deviceMode = "flow";
+      state.programFlowStage = programFlowStages.findIndex((stage) => stage.status === "current");
       state.dayFlowStep = 1;
       state.flowDetail = 1;
       closeSheet();
@@ -1039,8 +1103,13 @@
       showToast(`Вариант: ${state.deviceMode === "tablet" ? "планшет" : state.deviceMode === "flow" ? "два потока" : "телефон"}`);
     }
     if (action === "program-stage-info") openProgramStageInfo(target.dataset.programStage);
+    if (action === "program-stage-step") moveProgramStage(target.dataset.programDirection);
+    if (action === "program-stage-select") selectProgramStage(Number(target.dataset.programIndex));
+    if (action === "program-day-item") openProgramDayItem(target.dataset.programDay, target.dataset.programItem);
     if (action === "flow-step") moveFlow(target.dataset.flowDirection);
     if (action === "flow-open") {
+      state.programFlowStage = programFlowStages.findIndex((stage) => stage.status === "current");
+      state.dayFlowStep = Number(target.dataset.flowIndex);
       state.flowDetail = Number(target.dataset.flowIndex);
       render();
     }
@@ -1254,8 +1323,8 @@
 
   let flowTouchStartX = null;
   screenRoot.addEventListener("touchstart", (event) => {
-    const startsInsideDayFlow = event.target.closest?.(".day-flow");
-    flowTouchStartX = state.deviceMode === "flow" && state.flowDetail === null && startsInsideDayFlow
+    const startsInsideStageSlider = event.target.closest?.("[data-program-stage-slider]");
+    flowTouchStartX = state.deviceMode === "flow" && state.flowDetail === null && startsInsideStageSlider
       ? event.changedTouches[0]?.clientX ?? null
       : null;
   }, { passive: true });
@@ -1264,7 +1333,7 @@
     const endX = event.changedTouches[0]?.clientX ?? flowTouchStartX;
     const difference = endX - flowTouchStartX;
     flowTouchStartX = null;
-    if (Math.abs(difference) >= 42) moveFlow(difference < 0 ? "next" : "prev");
+    if (Math.abs(difference) >= 42) moveProgramStage(difference < 0 ? "next" : "prev");
   }, { passive: true });
 
   render();
