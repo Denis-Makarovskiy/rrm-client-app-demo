@@ -87,6 +87,8 @@
     version: 5,
     deviceMode: "phone",
     dayFlowStep: 0,
+    flowDetail: null,
+    flowMood: "",
     stage: "main",
     activeScreen: "today",
     calendarMode: "day",
@@ -288,6 +290,7 @@
   }
 
   function renderDayFlow() {
+    if (Number.isInteger(state.flowDetail)) return renderFlowDetail(state.flowDetail);
     const index = Math.min(dayFlowSteps.length - 1, Math.max(0, state.dayFlowStep || 0));
     const step = dayFlowSteps[index];
     const status = index === 0 ? "Сейчас" : index < dayFlowSteps.length - 1 ? "Дальше" : "Вечером";
@@ -317,11 +320,34 @@
       </div>`;
   }
 
+  function renderFlowDetail(index) {
+    const step = dayFlowSteps[index];
+    const back = `<button class="flow-back" type="button" data-action="flow-close">← К шагам дня</button>`;
+    const meta = `<div class="flow-detail-meta"><span>${step.time}</span><span>${step.meta}</span></div>`;
+    if (index === 0) {
+      return `<div class="flow-detail"><div class="flow-detail-head">${back}<span>Шаг 1</span></div><article class="flow-detail-card sage"><p class="flow-detail-kicker">Сегодня</p><h2>ПДГ</h2>${meta}<div class="flow-detail-block"><strong>Перед началом</strong><p>Откройте карточку, чтобы быстро сверить время, место и свой вопрос на встречу.</p></div><div class="flow-detail-block"><strong>После группы</strong><p>Можно сразу перейти к следующему шагу или оставить короткую заметку для себя.</p></div><button class="flow-primary-action" type="button" data-action="flow-next-detail">Дальше: сессия</button></article></div>`;
+    }
+    if (index === 1) {
+      const topics = state.topics.slice(0, 2);
+      return `<div class="flow-detail"><div class="flow-detail-head">${back}<span>Шаг 2</span></div><article class="flow-detail-card violet"><p class="flow-detail-kicker">Подготовка</p><h2>Сессия с Анной</h2>${meta}<div class="flow-detail-block"><strong>Возьмите с собой</strong><div class="flow-topic-list">${topics.map((topic) => `<span>${escapeHtml(topic.text)}</span>`).join("")}</div></div><div class="flow-detail-block"><strong>Как начать</strong><p>Достаточно выбрать одну тему. Остальное можно оставить на следующую встречу.</p></div><button class="flow-primary-action" type="button" data-action="flow-next-detail">Дальше: дневник чувств</button></article></div>`;
+    }
+    if (index === 2) {
+      const moods = ["Спокойно", "Напряжённо", "Устал(а)", "С интересом"];
+      return `<div class="flow-detail"><div class="flow-detail-head">${back}<span>Шаг 3</span></div><article class="flow-detail-card amber"><p class="flow-detail-kicker">После встречи</p><h2>Дневник чувств</h2>${meta}<div class="flow-detail-block"><strong>Как вы сейчас?</strong><div class="flow-mood-list">${moods.map((mood) => `<button type="button" data-action="flow-mood" data-mood="${mood}" class="${state.flowMood === mood ? "active" : ""}">${mood}</button>`).join("")}</div></div><label class="flow-text-field"><span>Пара слов для себя</span><textarea id="flowDiaryText" placeholder="Что вы заметили после встречи?"></textarea></label><button class="flow-primary-action" type="button" data-action="flow-save-diary">Сохранить запись</button></article></div>`;
+    }
+    return `<div class="flow-detail"><div class="flow-detail-head">${back}<span>Шаг 4</span></div><article class="flow-detail-card blue"><p class="flow-detail-kicker">Вечером</p><h2>Итог дня</h2>${meta}<div class="flow-detail-block"><strong>Один короткий вопрос</strong><p>Что сегодня помогло мне остаться в контакте с собой или с другими?</p></div><label class="flow-text-field"><span>Мой ответ</span><textarea id="flowDayText" placeholder="Можно одним предложением"></textarea></label><button class="flow-primary-action" type="button" data-action="flow-save-day">Сохранить итог</button></article></div>`;
+  }
+
   function moveFlow(direction) {
     const shift = direction === "next" ? 1 : -1;
     const next = Math.min(dayFlowSteps.length - 1, Math.max(0, (state.dayFlowStep || 0) + shift));
     if (next === state.dayFlowStep) return;
     state.dayFlowStep = next;
+    render();
+  }
+
+  function closeFlowDetail() {
+    state.flowDetail = null;
     render();
   }
 
@@ -921,13 +947,28 @@
     }
     if (action === "flow-step") moveFlow(target.dataset.flowDirection);
     if (action === "flow-open") {
-      const index = Number(target.dataset.flowIndex);
-      if (index === 1) { state.activeScreen = "work"; state.workSection = "session"; state.deviceMode = "phone"; }
-      if (index === 2) { state.activeScreen = "diary"; state.deviceMode = "phone"; }
-      if (index === 3) { state.activeScreen = "diary"; state.deviceMode = "phone"; }
-      if (index === 0) { state.activeScreen = "today"; state.deviceMode = "phone"; }
+      state.flowDetail = Number(target.dataset.flowIndex);
       render();
-      showToast("Открыт соответствующий раздел прототипа");
+    }
+    if (action === "flow-close") closeFlowDetail();
+    if (action === "flow-next-detail") {
+      state.flowDetail = null;
+      moveFlow("next");
+    }
+    if (action === "flow-mood") { state.flowMood = target.dataset.mood; render(); }
+    if (action === "flow-save-diary") {
+      const text = document.querySelector("#flowDiaryText")?.value.trim() || "";
+      state.diaries.journal = `${state.flowMood ? `${state.flowMood}. ` : ""}${text}`.trim();
+      state.flowDetail = null;
+      state.dayFlowStep = Math.min(dayFlowSteps.length - 1, 3);
+      render();
+      showToast("Запись сохранена только в этом браузере");
+    }
+    if (action === "flow-save-day") {
+      state.diaries.day = document.querySelector("#flowDayText")?.value.trim() || "";
+      state.flowDetail = null;
+      render();
+      showToast("Итог дня сохранён только в этом браузере");
     }
     if (action === "add-event") openEventForm();
     if (action === "open-event") {
@@ -1119,10 +1160,10 @@
 
   let flowTouchStartX = null;
   screenRoot.addEventListener("touchstart", (event) => {
-    if (state.deviceMode === "flow") flowTouchStartX = event.changedTouches[0]?.clientX ?? null;
+    if (state.deviceMode === "flow" && state.flowDetail === null) flowTouchStartX = event.changedTouches[0]?.clientX ?? null;
   }, { passive: true });
   screenRoot.addEventListener("touchend", (event) => {
-    if (state.deviceMode !== "flow" || flowTouchStartX === null) return;
+    if (state.deviceMode !== "flow" || state.flowDetail !== null || flowTouchStartX === null) return;
     const endX = event.changedTouches[0]?.clientX ?? flowTouchStartX;
     const difference = endX - flowTouchStartX;
     flowTouchStartX = null;
