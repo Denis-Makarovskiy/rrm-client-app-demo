@@ -31,6 +31,15 @@
           <p class="field-help">В настоящем приложении этап устанавливает команда.</p>
         </div>
 
+        <div class="console-section">
+          <p class="field-label">Вариант вёрстки</p>
+          <div class="device-switch" role="group" aria-label="Выбор варианта вёрстки">
+            <button class="device-mode-button active" type="button" data-action="device-mode" data-device-mode="phone" aria-pressed="true">Телефон</button>
+            <button class="device-mode-button" type="button" data-action="device-mode" data-device-mode="tablet" aria-pressed="false">Планшет</button>
+          </div>
+          <p class="field-help">Телефон — текущая версия. Планшет — отдельный интерфейс с теми же демо-сценариями.</p>
+        </div>
+
         <div class="console-section console-checklist">
           <p class="field-label">Попробуйте</p>
           <ol>
@@ -47,7 +56,7 @@
         </button>
       </aside>
 
-      <section class="device-shell" aria-label="Мобильное приложение RRM Client">
+      <section class="device-shell" aria-label="RRM Client — мобильный вариант">
         <div class="demo-ribbon">
           <span class="demo-dot" aria-hidden="true"></span>
           Демо-данные · ничего не отправляется

@@ -1,7 +1,7 @@
 (() => {
   "use strict";
 
-  const STORAGE_KEY = "rrm-client-prototype-v4";
+  const STORAGE_KEY = "rrm-client-prototype-v5";
   const DEMO_DATE = "2026-08-25";
 
   const icons = {
@@ -84,7 +84,8 @@
   ];
 
   const baseState = {
-    version: 4,
+    version: 5,
+    deviceMode: "phone",
     stage: "main",
     activeScreen: "today",
     calendarMode: "day",
@@ -142,6 +143,7 @@
   const quickNoteFab = document.querySelector("#quickNoteFab");
   const stageSelect = document.querySelector("#stageSelect");
   const demoConsole = document.querySelector(".demo-console");
+  const deviceShell = document.querySelector(".device-shell");
   const sheet = document.querySelector("#bottomSheet");
   const sheetBackdrop = document.querySelector("#sheetBackdrop");
   const sheetTitle = document.querySelector("#sheetTitle");
@@ -205,6 +207,14 @@
 
   function render() {
     if (state.activeScreen === "calendar") state.activeScreen = "today";
+    document.body.dataset.deviceMode = state.deviceMode;
+    deviceShell.classList.toggle("tablet-mode", state.deviceMode === "tablet");
+    deviceShell.setAttribute("aria-label", `RRM Client — ${state.deviceMode === "tablet" ? "планшетный" : "мобильный"} вариант`);
+    document.querySelectorAll('[data-action="device-mode"]').forEach((button) => {
+      const selected = button.dataset.deviceMode === state.deviceMode;
+      button.classList.toggle("active", selected);
+      button.setAttribute("aria-pressed", String(selected));
+    });
     stageSelect.value = state.stage;
     const discharged = state.stage === "discharged";
     appHeader.innerHTML = `
@@ -790,6 +800,7 @@
       <div class="stack">
         <article class="card"><div class="meta-row"><span class="pill">Демо-профиль</span><span class="badge">Алексей</span></div><h3 style="margin-bottom:5px">${escapeHtml(meta.label)}</h3><p class="caption">В реальном приложении этап приходит с сервера и не переключается клиентом.</p></article>
         <div class="field"><label for="mobileStageSelect">Режим просмотра прототипа</label><select id="mobileStageSelect" class="select-control">${Object.entries(stageMeta).map(([key, item]) => `<option value="${key}" ${state.stage === key ? "selected" : ""}>${escapeHtml(item.short)}</option>`).join("")}</select></div>
+        <div class="field"><span class="field-label">Вариант вёрстки</span><div class="device-switch" role="group" aria-label="Выбор варианта вёрстки"><button class="device-mode-button ${state.deviceMode === "phone" ? "active" : ""}" type="button" data-action="device-mode" data-device-mode="phone" aria-pressed="${state.deviceMode === "phone"}">Телефон</button><button class="device-mode-button ${state.deviceMode === "tablet" ? "active" : ""}" type="button" data-action="device-mode" data-device-mode="tablet" aria-pressed="${state.deviceMode === "tablet"}">Планшет</button></div></div>
         <button class="button button-secondary button-wide" type="button" data-action="toggle-demo-console">Показать панель демо</button>
         <button class="button button-secondary button-wide" type="button" data-action="legal-settings">Юридические настройки</button>
       </div>`, "Алексей · вымышленные данные");
@@ -843,6 +854,11 @@
     if (action === "close-sheet") closeSheet();
     if (action === "open-help") openHelp();
     if (action === "open-profile") openProfile();
+    if (action === "device-mode") {
+      state.deviceMode = target.dataset.deviceMode;
+      render();
+      showToast(`Вариант: ${state.deviceMode === "tablet" ? "планшет" : "телефон"}`);
+    }
     if (action === "add-event") openEventForm();
     if (action === "open-event") {
       if (target.dataset.eventKind === "personal") openEventForm(state.personalEvents.find((item) => item.id === target.dataset.eventId));
