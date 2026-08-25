@@ -132,6 +132,10 @@ svg {
   background: var(--surface-soft);
 }
 
+.device-switch-three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
 .device-mode-button {
   min-height: 38px;
   padding: 7px 8px;
@@ -1521,7 +1525,8 @@ body[data-device-mode="tablet"] .quick-note-fab {
   display: none;
 }
 
-body[data-device-mode="tablet"] .tablet-preview-control {
+body[data-device-mode="tablet"] .tablet-preview-control,
+body[data-device-mode="flow"] .tablet-preview-control {
   position: fixed;
   z-index: 60;
   top: 32px;
@@ -1537,7 +1542,8 @@ body[data-device-mode="tablet"] .tablet-preview-control {
   backdrop-filter: blur(18px);
 }
 
-body[data-device-mode="tablet"] .tablet-preview-control p {
+body[data-device-mode="tablet"] .tablet-preview-control p,
+body[data-device-mode="flow"] .tablet-preview-control p {
   margin: 0;
   color: var(--quiet);
   font-size: 10px;
@@ -1546,7 +1552,8 @@ body[data-device-mode="tablet"] .tablet-preview-control p {
   text-transform: uppercase;
 }
 
-body[data-device-mode="tablet"] .tablet-preview-control button {
+body[data-device-mode="tablet"] .tablet-preview-control button,
+body[data-device-mode="flow"] .tablet-preview-control button {
   min-height: 40px;
   padding: 8px 10px;
   border: 1px solid #d9ddcf;
@@ -1558,16 +1565,233 @@ body[data-device-mode="tablet"] .tablet-preview-control button {
   text-align: left;
 }
 
+.preview-mode-actions {
+  display: grid;
+  gap: 6px;
+}
+
+body[data-device-mode="tablet"] .preview-mode-actions button.active,
+body[data-device-mode="flow"] .preview-mode-actions button.active {
+  border-color: var(--sage);
+  color: var(--ink);
+  background: var(--surface);
+}
+
+body[data-device-mode="flow"] .workbench {
+  display: flex;
+  justify-content: center;
+}
+
+body[data-device-mode="flow"] .demo-console {
+  display: none;
+}
+
+.app-shell.flow-mode .screen-root {
+  padding: 0;
+  overflow: hidden;
+  touch-action: pan-y;
+}
+
+.day-flow {
+  display: grid;
+  grid-template-rows: auto auto 1fr auto auto;
+  gap: 16px;
+  min-height: 100%;
+  padding: 22px 18px 20px;
+  background: linear-gradient(160deg, #f7f5ef, #edf1e8);
+}
+
+.flow-topline,
+.flow-card-top,
+.flow-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.flow-topline {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.flow-topline span:last-child {
+  color: var(--sage-dark);
+}
+
+.flow-progress {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+}
+
+.flow-progress span {
+  height: 4px;
+  border-radius: 999px;
+  background: #dce1d5;
+}
+
+.flow-progress span.done {
+  background: var(--sage-dark);
+}
+
+.flow-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 360px;
+  overflow: hidden;
+  padding: 24px;
+  border-radius: 28px;
+  color: #2e3529;
+  box-shadow: 0 18px 38px rgba(57, 63, 49, 0.14);
+}
+
+.flow-card.sage { background: linear-gradient(145deg, #e0e9d9, #f8f4e8); }
+.flow-card.violet { background: linear-gradient(145deg, #e7e0ef, #f8f3eb); }
+.flow-card.amber { background: linear-gradient(145deg, #f5e5c8, #fbf7ed); }
+.flow-card.blue { background: linear-gradient(145deg, #dceaf1, #f6f3e9); }
+
+.flow-card::after {
+  position: absolute;
+  top: -62px;
+  right: -58px;
+  width: 190px;
+  height: 190px;
+  border: 30px solid rgba(255, 255, 255, 0.36);
+  border-radius: 50%;
+  content: "";
+}
+
+.flow-status,
+.flow-time {
+  position: relative;
+  z-index: 1;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.flow-status {
+  padding: 7px 10px;
+  border-radius: 999px;
+  color: var(--sage-dark);
+  background: rgba(255, 255, 255, 0.72);
+}
+
+.flow-time { color: #5a6253; }
+
+.flow-number {
+  position: relative;
+  z-index: 1;
+  margin: 28px 0 6px;
+  color: rgba(45, 51, 39, 0.38);
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+}
+
+.flow-card h2 {
+  position: relative;
+  z-index: 1;
+  max-width: 270px;
+  margin: 0;
+  font-size: 32px;
+  line-height: 1.05;
+  letter-spacing: -0.045em;
+}
+
+.flow-meta,
+.flow-copy {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+}
+
+.flow-meta {
+  margin-top: 11px;
+  color: #596253;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.flow-copy {
+  margin-top: 22px;
+  color: #4f5849;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.flow-primary-action {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  min-height: 50px;
+  margin-top: auto;
+  border: 0;
+  border-radius: 16px;
+  color: #fff;
+  background: rgba(72, 88, 61, 0.94);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.flow-hint {
+  margin: 0;
+  color: var(--quiet);
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.flow-arrow {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  color: var(--sage-dark);
+  background: var(--surface);
+  font-size: 21px;
+}
+
+.flow-arrow:disabled {
+  color: #c4c8be;
+  background: #f0f1ec;
+}
+
+.flow-dots {
+  display: flex;
+  gap: 6px;
+}
+
+.flow-dots span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #c5c9bd;
+}
+
+.flow-dots span.active {
+  width: 20px;
+  border-radius: 999px;
+  background: var(--sage-dark);
+}
+
 @media (max-width: 1319px) and (min-width: 761px) {
-  body[data-device-mode="tablet"] .workbench {
+  body[data-device-mode="tablet"] .workbench,
+  body[data-device-mode="flow"] .workbench {
     padding-top: 80px;
   }
 
-  body[data-device-mode="tablet"] .device-shell {
+  body[data-device-mode="tablet"] .device-shell,
+  body[data-device-mode="flow"] .device-shell {
     height: min(720px, calc(100vh - 112px));
   }
 
-  body[data-device-mode="tablet"] .tablet-preview-control {
+  body[data-device-mode="tablet"] .tablet-preview-control,
+  body[data-device-mode="flow"] .tablet-preview-control {
     top: 14px;
     left: 50%;
     display: flex;
@@ -1949,11 +2173,13 @@ fieldset.field {
     box-shadow: none;
   }
 
-  body[data-device-mode="tablet"] .workbench {
+  body[data-device-mode="tablet"] .workbench,
+  body[data-device-mode="flow"] .workbench {
     display: block;
   }
 
-  body[data-device-mode="tablet"] .device-shell {
+  body[data-device-mode="tablet"] .device-shell,
+  body[data-device-mode="flow"] .device-shell {
     width: 100%;
     height: 100dvh;
     min-height: 0;
@@ -1984,7 +2210,8 @@ fieldset.field {
     border-right: 0;
   }
 
-  body[data-device-mode="tablet"] .tablet-preview-control {
+  body[data-device-mode="tablet"] .tablet-preview-control,
+  body[data-device-mode="flow"] .tablet-preview-control {
     display: none;
   }
 

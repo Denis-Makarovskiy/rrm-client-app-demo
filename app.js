@@ -86,6 +86,7 @@
   const baseState = {
     version: 5,
     deviceMode: "phone",
+    dayFlowStep: 0,
     stage: "main",
     activeScreen: "today",
     calendarMode: "day",
@@ -130,6 +131,13 @@
     ["materials", "Материалы", icons.materials],
   ];
 
+  const dayFlowSteps = [
+    { time: "09:00", title: "ПДГ", meta: "Группа · Зал групп · 60 минут", copy: "Первый шаг дня. Зайдите в зал групп — тема и ведущий будут в карточке встречи.", action: "Открыть встречу", tone: "sage" },
+    { time: "11:30", title: "Сессия с Анной", meta: "Кабинет 3 · 50 минут", copy: "Перед встречей можно быстро посмотреть свои темы и выбрать одну, с которой хочется начать.", action: "Открыть темы", tone: "violet" },
+    { time: "После сессии", title: "Дневник чувств", meta: "Личная запись · 3–5 минут", copy: "Зафиксируйте, что сейчас чувствуете и что особенно хочется запомнить. Черновик остаётся на устройстве.", action: "Открыть дневник", tone: "amber" },
+    { time: "До 21:30", title: "Итог дня", meta: "Короткий вечерний обзор", copy: "Соберите мысли дня и при желании вставьте заметки, которые уже успели сохранить.", action: "Подвести итог", tone: "blue" },
+  ];
+
   let state = loadState();
   let toastTimer = null;
   let recordingTimer = null;
@@ -138,6 +146,7 @@
   let lastFocusedElement = null;
 
   const appHeader = document.querySelector("#appHeader");
+  const appShell = document.querySelector("#app");
   const screenRoot = document.querySelector("#screenRoot");
   const bottomNav = document.querySelector("#bottomNav");
   const quickNoteFab = document.querySelector("#quickNoteFab");
@@ -207,9 +216,12 @@
 
   function render() {
     if (state.activeScreen === "calendar") state.activeScreen = "today";
+    const isFlow = state.deviceMode === "flow";
     document.body.dataset.deviceMode = state.deviceMode;
     deviceShell.classList.toggle("tablet-mode", state.deviceMode === "tablet");
-    deviceShell.setAttribute("aria-label", `RRM Client — ${state.deviceMode === "tablet" ? "планшетный" : "мобильный"} вариант`);
+    appShell.classList.toggle("flow-mode", isFlow);
+    const deviceLabel = state.deviceMode === "tablet" ? "планшетный" : isFlow ? "поток дня" : "мобильный";
+    deviceShell.setAttribute("aria-label", `RRM Client — ${deviceLabel} вариант`);
     document.querySelectorAll('[data-action="device-mode"]').forEach((button) => {
       const selected = button.dataset.deviceMode === state.deviceMode;
       button.classList.toggle("active", selected);
@@ -217,7 +229,14 @@
     });
     stageSelect.value = state.stage;
     const discharged = state.stage === "discharged";
-    appHeader.innerHTML = `
+    appHeader.innerHTML = isFlow ? `
+      <div class="header-copy">
+        <p class="header-context">Поток дня · 25 августа</p>
+        <h1 class="header-title">Сегодня</h1>
+      </div>
+      <div class="header-actions">
+        <button class="icon-button" type="button" data-action="open-profile" aria-label="Профиль и варианты макета">${icons.user}</button>
+      </div>` : `
       <div class="header-copy">
         <p class="header-context">Алексей · демо-профиль</p>
         <h1 class="header-title">${discharged ? "Мои документы" : screenTitle()}</h1>
@@ -227,12 +246,15 @@
         <button class="icon-button" type="button" data-action="open-profile" aria-label="Профиль и режим макета">${icons.user}</button>
       </div>`;
 
-    bottomNav.classList.toggle("hidden", discharged);
-    quickNoteFab.classList.toggle("hidden", discharged);
-    screenRoot.style.bottom = discharged ? "0" : "calc(73px + var(--safe-bottom))";
+    bottomNav.classList.toggle("hidden", discharged || isFlow);
+    quickNoteFab.classList.toggle("hidden", discharged || isFlow);
+    screenRoot.style.bottom = discharged || isFlow ? "0" : "calc(73px + var(--safe-bottom))";
 
     if (discharged) {
       screenRoot.innerHTML = `<div class="screen-enter">${renderDischarged()}</div>`;
+      bottomNav.innerHTML = "";
+    } else if (isFlow) {
+      screenRoot.innerHTML = `<div class="screen-enter">${renderDayFlow()}</div>`;
       bottomNav.innerHTML = "";
     } else {
       const screens = {
@@ -263,6 +285,44 @@
         <div class="progress-track" aria-label="${escapeHtml(meta.detail)}"><div class="progress-fill" style="width:${meta.progress}%"></div></div>
         <p style="margin-top:7px;font-size:10px">${escapeHtml(meta.detail)}</p>
       </article>`;
+  }
+
+  function renderDayFlow() {
+    const index = Math.min(dayFlowSteps.length - 1, Math.max(0, state.dayFlowStep || 0));
+    const step = dayFlowSteps[index];
+    const status = index === 0 ? "Сейчас" : index < dayFlowSteps.length - 1 ? "Дальше" : "Вечером";
+    return `
+      <div class="day-flow" data-flow-step="${index}">
+        <div class="flow-topline">
+          <span>Сегодня · вторник, 25 августа</span>
+          <span>${index + 1} / ${dayFlowSteps.length}</span>
+        </div>
+        <div class="flow-progress" aria-label="Шаг ${index + 1} из ${dayFlowSteps.length}">
+          ${dayFlowSteps.map((_, itemIndex) => `<span class="${itemIndex <= index ? "done" : ""}"></span>`).join("")}
+        </div>
+        <article class="flow-card ${step.tone}">
+          <div class="flow-card-top"><span class="flow-status">${status}</span><span class="flow-time">${step.time}</span></div>
+          <div class="flow-number">${String(index + 1).padStart(2, "0")}</div>
+          <h2>${step.title}</h2>
+          <p class="flow-meta">${step.meta}</p>
+          <p class="flow-copy">${step.copy}</p>
+          <button class="flow-primary-action" type="button" data-action="flow-open" data-flow-index="${index}">${step.action}</button>
+        </article>
+        <p class="flow-hint">Листайте карточки влево или вправо</p>
+        <div class="flow-controls">
+          <button class="flow-arrow" type="button" data-action="flow-step" data-flow-direction="prev" ${index === 0 ? "disabled" : ""} aria-label="Предыдущий шаг">←</button>
+          <div class="flow-dots" aria-hidden="true">${dayFlowSteps.map((_, itemIndex) => `<span class="${itemIndex === index ? "active" : ""}"></span>`).join("")}</div>
+          <button class="flow-arrow" type="button" data-action="flow-step" data-flow-direction="next" ${index === dayFlowSteps.length - 1 ? "disabled" : ""} aria-label="Следующий шаг">→</button>
+        </div>
+      </div>`;
+  }
+
+  function moveFlow(direction) {
+    const shift = direction === "next" ? 1 : -1;
+    const next = Math.min(dayFlowSteps.length - 1, Math.max(0, (state.dayFlowStep || 0) + shift));
+    if (next === state.dayFlowStep) return;
+    state.dayFlowStep = next;
+    render();
   }
 
   function renderTimeline(date = DEMO_DATE, limit = Infinity) {
@@ -800,7 +860,7 @@
       <div class="stack">
         <article class="card"><div class="meta-row"><span class="pill">Демо-профиль</span><span class="badge">Алексей</span></div><h3 style="margin-bottom:5px">${escapeHtml(meta.label)}</h3><p class="caption">В реальном приложении этап приходит с сервера и не переключается клиентом.</p></article>
         <div class="field"><label for="mobileStageSelect">Режим просмотра прототипа</label><select id="mobileStageSelect" class="select-control">${Object.entries(stageMeta).map(([key, item]) => `<option value="${key}" ${state.stage === key ? "selected" : ""}>${escapeHtml(item.short)}</option>`).join("")}</select></div>
-        <div class="field"><span class="field-label">Вариант вёрстки</span><div class="device-switch" role="group" aria-label="Выбор варианта вёрстки"><button class="device-mode-button ${state.deviceMode === "phone" ? "active" : ""}" type="button" data-action="device-mode" data-device-mode="phone" aria-pressed="${state.deviceMode === "phone"}">Телефон</button><button class="device-mode-button ${state.deviceMode === "tablet" ? "active" : ""}" type="button" data-action="device-mode" data-device-mode="tablet" aria-pressed="${state.deviceMode === "tablet"}">Планшет</button></div></div>
+        <div class="field"><span class="field-label">Вариант вёрстки</span><div class="device-switch device-switch-three" role="group" aria-label="Выбор варианта вёрстки"><button class="device-mode-button ${state.deviceMode === "phone" ? "active" : ""}" type="button" data-action="device-mode" data-device-mode="phone" aria-pressed="${state.deviceMode === "phone"}">Телефон</button><button class="device-mode-button ${state.deviceMode === "tablet" ? "active" : ""}" type="button" data-action="device-mode" data-device-mode="tablet" aria-pressed="${state.deviceMode === "tablet"}">Планшет</button><button class="device-mode-button ${state.deviceMode === "flow" ? "active" : ""}" type="button" data-action="device-mode" data-device-mode="flow" aria-pressed="${state.deviceMode === "flow"}">Поток дня</button></div></div>
         <button class="button button-secondary button-wide" type="button" data-action="toggle-demo-console">Показать панель демо</button>
         <button class="button button-secondary button-wide" type="button" data-action="legal-settings">Юридические настройки</button>
       </div>`, "Алексей · вымышленные данные");
@@ -857,7 +917,17 @@
     if (action === "device-mode") {
       state.deviceMode = target.dataset.deviceMode;
       render();
-      showToast(`Вариант: ${state.deviceMode === "tablet" ? "планшет" : "телефон"}`);
+      showToast(`Вариант: ${state.deviceMode === "tablet" ? "планшет" : state.deviceMode === "flow" ? "поток дня" : "телефон"}`);
+    }
+    if (action === "flow-step") moveFlow(target.dataset.flowDirection);
+    if (action === "flow-open") {
+      const index = Number(target.dataset.flowIndex);
+      if (index === 1) { state.activeScreen = "work"; state.workSection = "session"; state.deviceMode = "phone"; }
+      if (index === 2) { state.activeScreen = "diary"; state.deviceMode = "phone"; }
+      if (index === 3) { state.activeScreen = "diary"; state.deviceMode = "phone"; }
+      if (index === 0) { state.activeScreen = "today"; state.deviceMode = "phone"; }
+      render();
+      showToast("Открыт соответствующий раздел прототипа");
     }
     if (action === "add-event") openEventForm();
     if (action === "open-event") {
@@ -1046,6 +1116,18 @@
       render();
     }
   });
+
+  let flowTouchStartX = null;
+  screenRoot.addEventListener("touchstart", (event) => {
+    if (state.deviceMode === "flow") flowTouchStartX = event.changedTouches[0]?.clientX ?? null;
+  }, { passive: true });
+  screenRoot.addEventListener("touchend", (event) => {
+    if (state.deviceMode !== "flow" || flowTouchStartX === null) return;
+    const endX = event.changedTouches[0]?.clientX ?? flowTouchStartX;
+    const difference = endX - flowTouchStartX;
+    flowTouchStartX = null;
+    if (Math.abs(difference) >= 42) moveFlow(difference < 0 ? "next" : "prev");
+  }, { passive: true });
 
   render();
 })();

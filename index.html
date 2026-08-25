@@ -7,7 +7,7 @@
     <meta name="theme-color" content="#faf8f4" />
     <title>RRM Client — интерактивный макет</title>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2216%22 fill=%22%2391a083%22/%3E%3Ctext x=%2232%22 y=%2241%22 text-anchor=%22middle%22 font-size=%2228%22 fill=%22white%22%3ER%3C/text%3E%3C/svg%3E" />
-    <link rel="stylesheet" href="./styles.css?v=7" />
+    <link rel="stylesheet" href="./styles.css?v=8" />
   </head>
   <body>
     <div class="workbench">
@@ -33,11 +33,12 @@
 
         <div class="console-section">
           <p class="field-label">Вариант вёрстки</p>
-          <div class="device-switch" role="group" aria-label="Выбор варианта вёрстки">
+          <div class="device-switch device-switch-three" role="group" aria-label="Выбор варианта вёрстки">
             <button class="device-mode-button active" type="button" data-action="device-mode" data-device-mode="phone" aria-pressed="true">Телефон</button>
             <button class="device-mode-button" type="button" data-action="device-mode" data-device-mode="tablet" aria-pressed="false">Планшет</button>
+            <button class="device-mode-button" type="button" data-action="device-mode" data-device-mode="flow" aria-pressed="false">Поток дня</button>
           </div>
-          <p class="field-help">Телефон — текущая версия. Планшет — отдельный интерфейс с теми же демо-сценариями.</p>
+          <p class="field-help">Телефон и планшет — основные варианты. «Поток дня» — упрощённый сценарий с листанием шагов.</p>
         </div>
 
         <div class="console-section console-checklist">
@@ -92,10 +93,14 @@
 
       <aside class="tablet-preview-control" aria-label="Переключение макета">
         <p>Просмотр макета</p>
-        <button type="button" data-action="device-mode" data-device-mode="phone">← Телефон</button>
+        <div class="preview-mode-actions">
+          <button type="button" data-action="device-mode" data-device-mode="phone">Телефон</button>
+          <button type="button" data-action="device-mode" data-device-mode="tablet">Планшет</button>
+          <button type="button" data-action="device-mode" data-device-mode="flow">Поток дня</button>
+        </div>
       </aside>
     </div>
 
-    <script src="./app.js?v=7" defer></script>
+    <script src="./app.js?v=8" defer></script>
   </body>
 </html>
