@@ -1,0 +1,1035 @@
+(() => {
+  "use strict";
+
+  const STORAGE_KEY = "rrm-client-prototype-v4";
+  const DEMO_DATE = "2026-08-25";
+
+  const icons = {
+    today: '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 6.5h16v13H4zM8 3v6M16 3v6M4 10h16"/><path d="m9 15 2 2 4-4"/></svg>',
+    calendar: '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 6.5h16v13H4zM8 3v6M16 3v6M4 10h16"/></svg>',
+    work: '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 5h6l1 3h4v12H4V8h4l1-3Z"/><path d="m8 14 2 2 5-5"/></svg>',
+    diary: '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2V4Z"/><path d="M8 4v16M11 9h5M11 13h5"/></svg>',
+    materials: '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H11v16H6.5A2.5 2.5 0 0 0 4 21.5v-16ZM20 5.5A2.5 2.5 0 0 0 17.5 3H13v16h4.5a2.5 2.5 0 0 1 2.5 2.5v-16Z"/></svg>',
+    help: '<svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.7 9a2.5 2.5 0 1 1 3.3 2.37c-.64.26-1 .87-1 1.55V14M12 18h.01"/></svg>',
+    user: '<svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>',
+    search: '<svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>',
+    plus: '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
+  };
+
+  const stageMeta = {
+    main: {
+      label: "Основная программа · этап 2",
+      short: "Основная программа",
+      title: "Фокус недели — говорить о важном",
+      detail: "4 из 6 запланированных действий отмечены",
+      progress: 67,
+      next: "Сегодня: подготовить темы к сессии",
+    },
+    stabilization: {
+      label: "Стабилизационный режим",
+      short: "Стабилизация",
+      title: "Фокус — опора на понятный ритм",
+      detail: "2 из 3 действий на сегодня отмечены",
+      progress: 66,
+      next: "Сегодня: итог дня и встреча с психологом",
+    },
+    aftercare: {
+      label: "Послелечка · неделя 4",
+      short: "Послелечка",
+      title: "Фокус — перенести навыки в обычную жизнь",
+      detail: "3 из 5 недельных обязательств отмечены",
+      progress: 60,
+      next: "Ближайшее: онлайн-группа в четверг",
+    },
+    discharged: {
+      label: "Программа завершена",
+      short: "Выписан",
+      title: "Документы после завершения программы",
+      detail: "",
+      progress: 100,
+      next: "",
+    },
+  };
+
+  const officialEvents = {
+    main: [
+      { id: "o1", date: DEMO_DATE, start: "09:00", end: "10:00", title: "Утренняя группа", place: "Зал групп", owner: "Программа центра" },
+      { id: "o2", date: DEMO_DATE, start: "11:30", end: "12:20", title: "Сессия с Анной", place: "Кабинет 3", owner: "Психолог Анна" },
+      { id: "o3", date: DEMO_DATE, start: "16:00", end: "17:00", title: "Навыки саморегуляции", place: "Зал групп", owner: "Программа центра" },
+      { id: "o4", date: "2026-08-26", start: "10:00", end: "11:00", title: "Группа навыков", place: "Зал групп", owner: "Программа центра" },
+      { id: "o5", date: "2026-08-27", start: "15:30", end: "16:20", title: "Плановая аналитика", place: "Учебная комната", owner: "Терапевтическая команда" },
+      { id: "o6", date: "2026-08-28", start: "11:00", end: "11:30", title: "Недельная планёрка", place: "Зал групп", owner: "Программа центра" },
+      { id: "o7", date: "2026-08-29", start: "12:00", end: "13:00", title: "Спортивная активность", place: "Двор", owner: "Программа центра" },
+    ],
+    stabilization: [
+      { id: "s1", date: DEMO_DATE, start: "10:00", end: "10:30", title: "Утренний контакт", place: "Кабинет 2", owner: "Команда" },
+      { id: "s2", date: DEMO_DATE, start: "15:00", end: "15:50", title: "Встреча с психологом", place: "Кабинет 3", owner: "Психолог Анна" },
+      { id: "s3", date: "2026-08-27", start: "15:00", end: "15:30", title: "Контакт с командой", place: "Кабинет 2", owner: "Команда" },
+    ],
+    aftercare: [
+      { id: "a1", date: DEMO_DATE, start: "18:30", end: "19:30", title: "Онлайн-группа послелечки", place: "Видеовстреча", owner: "Ведущий группы" },
+      { id: "a2", date: "2026-08-27", start: "18:30", end: "19:30", title: "Встреча послелечки", place: "Видеовстреча", owner: "Ведущий группы" },
+    ],
+    discharged: [],
+  };
+
+  const materials = [
+    { id: "m1", title: "Круг контроля", type: "Схема", category: "образовательное", topic: "Саморегуляция", duration: "7 мин", emoji: "◎", color: "blue", description: "Короткая схема о том, что зависит от меня, на что я могу влиять и что находится вне моего контроля." },
+    { id: "m2", title: "Как формируются привычки", type: "Видео", category: "научно-популярное", topic: "Привычки", duration: "14 мин", emoji: "▶", color: "violet", description: "Наглядное объяснение цикла привычки и способов замечать триггеры." },
+    { id: "m3", title: "Навыки саморегуляции", type: "Статья", category: "образовательное", topic: "Саморегуляция", duration: "9 мин", emoji: "≋", color: "", description: "Практический материал с простыми упражнениями на паузу и возвращение внимания." },
+    { id: "m4", title: "История одного возвращения", type: "Фильм", category: "художественное", topic: "Отношения", duration: "1 ч 42 мин", emoji: "◆", color: "amber", description: "Художественная история для спокойного совместного обсуждения. Карточка демонстрационная." },
+    { id: "m5", title: "Пять минут тишины", type: "Аудио", category: "развлекательное", topic: "Отдых", duration: "5 мин", emoji: "♪", color: "blue", description: "Короткая демонстрационная аудиопрактика без внешней загрузки." },
+    { id: "m6", title: "Окно толерантности", type: "Рисунок", category: "научно-популярное", topic: "Эмоции", duration: "6 мин", emoji: "▱", color: "violet", description: "Иллюстрация диапазона, в котором легче думать, чувствовать и действовать осознанно." },
+    { id: "m7", title: "Короткие рассказы о выборе", type: "Книга", category: "художественное", topic: "Отношения", duration: "выборочно", emoji: "▥", color: "amber", description: "Демонстрационная подборка коротких историй для личного чтения и обсуждения." },
+  ];
+
+  const baseState = {
+    version: 4,
+    stage: "main",
+    activeScreen: "today",
+    calendarMode: "day",
+    dayOffset: 0,
+    weekSelectedDay: 1,
+    workSection: "assignments",
+    materialFilter: "Все",
+    materialQuery: "",
+    savedMaterials: [],
+    personalEvents: [
+      { id: "p1", date: DEMO_DATE, start: "14:00", end: "14:30", title: "Позвонить маме", reminder: "За 15 минут", repeat: "Не повторять", note: "Спокойно поговорить о выходных", visibility: "Только мне" },
+    ],
+    tasks: [
+      { id: "t1", title: "Подготовить темы к сессии", assignedBy: "Психолог Анна", due: "Сегодня, 11:00", priority: "Важно", status: "not_started", relation: "Ближайшая сессия" },
+      { id: "t2", title: "Выбрать два навыка для практики", assignedBy: "Ведущий группы", due: "29 августа", priority: "Планово", status: "not_started", relation: "Материал «Саморегуляция»" },
+      { id: "t3", title: "Отметить вечернюю практику", assignedBy: "Ведущий группы", due: "24 августа", priority: "Планово", status: "sent", relation: "Недельный план" },
+    ],
+    analytics: {
+      planned: "",
+      personal: "Иногда я замечаю, что стараюсь всё объяснить, вместо того чтобы назвать чувство.",
+      free: "",
+      plannedStatus: "not_started",
+      personalStatus: "draft",
+      freeStatus: "draft",
+    },
+    topics: [
+      { id: "q1", text: "Страх возвращения домой", priority: true, shared: false },
+      { id: "q2", text: "Мне трудно просить о помощи", priority: false, shared: false },
+    ],
+    notes: [
+      { id: "n1", createdAt: "Сегодня, 10:18", type: "voice", text: "После группы заметил, что мне трудно просить о помощи.", used: false },
+      { id: "n2", createdAt: "Вчера, 20:42", type: "text", text: "Хочу не забыть спросить про тревогу перед звонками домой.", used: false },
+    ],
+    diaries: { day: "", week: "", journal: "", free: "" },
+    supportRequests: [],
+  };
+
+  const navItems = [
+    ["today", "Расписание", icons.calendar],
+    ["work", "Мой план", icons.work],
+    ["diary", "Записи", icons.diary],
+    ["materials", "Материалы", icons.materials],
+  ];
+
+  let state = loadState();
+  let toastTimer = null;
+  let recordingTimer = null;
+  let recordingStartedAt = null;
+  let pendingConfirm = null;
+  let lastFocusedElement = null;
+
+  const appHeader = document.querySelector("#appHeader");
+  const screenRoot = document.querySelector("#screenRoot");
+  const bottomNav = document.querySelector("#bottomNav");
+  const quickNoteFab = document.querySelector("#quickNoteFab");
+  const stageSelect = document.querySelector("#stageSelect");
+  const demoConsole = document.querySelector(".demo-console");
+  const sheet = document.querySelector("#bottomSheet");
+  const sheetBackdrop = document.querySelector("#sheetBackdrop");
+  const sheetTitle = document.querySelector("#sheetTitle");
+  const sheetKicker = document.querySelector("#sheetKicker");
+  const sheetBody = document.querySelector("#sheetBody");
+  const toast = document.querySelector("#toast");
+
+  function clone(value) {
+    return JSON.parse(JSON.stringify(value));
+  }
+
+  function loadState() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+      if (saved && saved.version === baseState.version) return { ...clone(baseState), ...saved };
+    } catch (_) {
+      // A broken local draft should never block opening the prototype.
+    }
+    return clone(baseState);
+  }
+
+  function saveState() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  }
+
+  function escapeHtml(value = "") {
+    return String(value)
+      .replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;")
+      .replaceAll('"', "&quot;")
+      .replaceAll("'", "&#039;");
+  }
+
+  function formatDate(offset = state.dayOffset) {
+    const date = new Date(`${DEMO_DATE}T12:00:00`);
+    date.setDate(date.getDate() + offset);
+    return {
+      iso: date.toISOString().slice(0, 10),
+      weekday: new Intl.DateTimeFormat("ru-RU", { weekday: "long" }).format(date),
+      long: new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "long" }).format(date),
+    };
+  }
+
+  function eventsFor(date = DEMO_DATE) {
+    const official = officialEvents[state.stage] || [];
+    const personal = state.personalEvents.map((event) => ({ ...event, personal: true, owner: event.visibility }));
+    return [...official, ...personal]
+      .filter((event) => event.date === date)
+      .sort((a, b) => a.start.localeCompare(b.start));
+  }
+
+  function screenTitle() {
+    return {
+      today: "Расписание",
+      work: "Мой план",
+      diary: "Мои записи",
+      materials: "Материалы",
+    }[state.activeScreen] || "Расписание";
+  }
+
+  function render() {
+    if (state.activeScreen === "calendar") state.activeScreen = "today";
+    stageSelect.value = state.stage;
+    const discharged = state.stage === "discharged";
+    appHeader.innerHTML = `
+      <div class="header-copy">
+        <p class="header-context">Алексей · демо-профиль</p>
+        <h1 class="header-title">${discharged ? "Мои документы" : screenTitle()}</h1>
+      </div>
+      <div class="header-actions">
+        <button class="icon-button" type="button" data-action="open-help" aria-label="Помощь">${icons.help}</button>
+        <button class="icon-button" type="button" data-action="open-profile" aria-label="Профиль и режим макета">${icons.user}</button>
+      </div>`;
+
+    bottomNav.classList.toggle("hidden", discharged);
+    quickNoteFab.classList.toggle("hidden", discharged);
+    screenRoot.style.bottom = discharged ? "0" : "calc(73px + var(--safe-bottom))";
+
+    if (discharged) {
+      screenRoot.innerHTML = `<div class="screen-enter">${renderDischarged()}</div>`;
+      bottomNav.innerHTML = "";
+    } else {
+      const screens = {
+        today: renderToday,
+        work: renderWork,
+        diary: renderDiary,
+        materials: renderMaterials,
+      };
+      screenRoot.innerHTML = `<div class="screen-enter">${(screens[state.activeScreen] || renderToday)()}</div>`;
+      bottomNav.innerHTML = navItems.map(([key, label, icon]) => `
+        <button class="nav-button ${state.activeScreen === key ? "active" : ""}" type="button" data-nav="${key}" aria-current="${state.activeScreen === key ? "page" : "false"}">
+          ${icon}<span>${label}</span>
+        </button>`).join("");
+    }
+    saveState();
+  }
+
+  function renderStageCard() {
+    const meta = stageMeta[state.stage];
+    return `
+      <article class="card stage-card ${state.stage}">
+        <div class="stage-top">
+          <span class="pill">${escapeHtml(meta.label)}</span>
+          <span class="badge">Демо</span>
+        </div>
+        <h2>${escapeHtml(meta.title)}</h2>
+        <p>${escapeHtml(meta.next)}</p>
+        <div class="progress-track" aria-label="${escapeHtml(meta.detail)}"><div class="progress-fill" style="width:${meta.progress}%"></div></div>
+        <p style="margin-top:7px;font-size:10px">${escapeHtml(meta.detail)}</p>
+      </article>`;
+  }
+
+  function renderTimeline(date = DEMO_DATE, limit = Infinity) {
+    const events = eventsFor(date).slice(0, limit);
+    if (!events.length) {
+      return `<div class="empty-state"><div><strong>На этот день событий нет</strong>Можно добавить личное событие.</div></div>`;
+    }
+    return `<div class="timeline">${events.map((event) => `
+      <div class="timeline-row">
+        <div class="timeline-time">${escapeHtml(event.start)}</div>
+        <button class="timeline-event ${event.personal ? "personal" : ""}" type="button" data-action="open-event" data-event-id="${event.id}" data-event-kind="${event.personal ? "personal" : "official"}">
+          <h3>${escapeHtml(event.title)}</h3>
+          <p>${escapeHtml(event.end)} · ${escapeHtml(event.place || event.visibility)}</p>
+          <span class="chevron" aria-hidden="true">›</span>
+        </button>
+      </div>`).join("")}</div>`;
+  }
+
+  function activeTasks() {
+    return state.tasks.filter((task) => task.status !== "sent");
+  }
+
+  function renderTask(task) {
+    const labels = { not_started: "Не начато", in_progress: "В работе", sent: "Завершено" };
+    return `
+      <button class="card-button assignment-row" type="button" data-action="open-task" data-task-id="${task.id}">
+        <span class="assignment-icon task">✓</span>
+        <span class="assignment-copy"><strong>${escapeHtml(task.title)}</strong><small>${escapeHtml(task.due)} · ${escapeHtml(task.assignedBy)}</small><span class="badge ${task.priority === "Важно" ? "urgent" : ""}">${labels[task.status]}</span></span>
+        <span class="assignment-chevron" aria-hidden="true">›</span>
+      </button>`;
+  }
+
+  function weekDates() {
+    const anchor = new Date(`${DEMO_DATE}T12:00:00`);
+    anchor.setDate(anchor.getDate() + state.dayOffset);
+    const mondayIndex = (anchor.getDay() + 6) % 7;
+    anchor.setDate(anchor.getDate() - mondayIndex);
+    return Array.from({ length: 7 }, (_, index) => {
+      const date = new Date(anchor);
+      date.setDate(anchor.getDate() + index);
+      return {
+        date,
+        iso: date.toISOString().slice(0, 10),
+        day: new Intl.DateTimeFormat("ru-RU", { weekday: "short" }).format(date).replace(".", ""),
+        number: date.getDate(),
+        month: new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "long" }).format(date).replace(/^\d+\s+/, ""),
+      };
+    });
+  }
+
+  function weekRangeLabel(days = weekDates()) {
+    const first = days[0];
+    const last = days[6];
+    if (first.date.getMonth() === last.date.getMonth()) return `${first.number}–${last.number} ${last.month}`;
+    return `${first.number} ${first.month} – ${last.number} ${last.month}`;
+  }
+
+  function selectedCalendarDate() {
+    if (state.calendarMode === "week") {
+      const days = weekDates();
+      return days[Math.min(6, Math.max(0, state.weekSelectedDay || 0))].iso;
+    }
+    return formatDate().iso;
+  }
+
+  function renderCompactWeek() {
+    const days = weekDates();
+    const selectedIndex = Math.min(6, Math.max(0, state.weekSelectedDay || 0));
+    const selected = days[selectedIndex];
+    const selectedEvents = eventsFor(selected.iso);
+    const rawSelectedLabel = new Intl.DateTimeFormat("ru-RU", { weekday: "long", day: "numeric", month: "long" }).format(selected.date);
+    const selectedLabel = rawSelectedLabel.charAt(0).toUpperCase() + rawSelectedLabel.slice(1);
+    return `
+      <div class="week-picker" role="tablist" aria-label="Дни недели">
+        ${days.map((day, index) => {
+          const events = eventsFor(day.iso);
+          const isToday = day.iso === DEMO_DATE;
+          return `<button class="week-date ${index === selectedIndex ? "selected" : ""} ${isToday ? "today" : ""}" type="button" role="tab" aria-selected="${index === selectedIndex}" data-action="select-week-day" data-index="${index}">
+            <span class="week-date-name">${escapeHtml(day.day)}</span>
+            <span class="week-date-number">${day.number}</span>
+            <span class="event-dots" aria-label="${events.length} событий">${events.slice(0, 3).map((event) => `<i class="event-dot ${event.personal ? "personal" : "official"}"></i>`).join("")}</span>
+          </button>`;
+        }).join("")}
+      </div>
+      <div class="week-selected-heading">
+        <div><strong>${escapeHtml(selectedLabel)}</strong><span>${selectedEvents.length ? `${selectedEvents.length} ${selectedEvents.length === 1 ? "событие" : "события"}` : "Свободный день"}</span></div>
+        ${selected.iso !== DEMO_DATE ? '<button class="text-link" type="button" data-action="go-today">К сегодня</button>' : '<span class="badge">Сегодня</span>'}
+      </div>`;
+  }
+
+  function renderScheduleBlock() {
+    const date = formatDate();
+    const days = weekDates();
+    const selectedIso = selectedCalendarDate();
+    const dateTitle = state.calendarMode === "week" ? weekRangeLabel(days) : date.long;
+    const dateSubtitle = state.calendarMode === "week" ? "Неделя" : date.weekday;
+    return `
+      <section class="section schedule-section">
+        <div class="section-heading">
+          <div><p class="section-kicker">Программа и личное</p><h2>Расписание</h2></div>
+          <button class="text-link add-personal-link" type="button" data-action="add-event">＋ Личное событие</button>
+        </div>
+        <div class="schedule-controls">
+          <div class="segmented" role="group" aria-label="Вид расписания">
+            <button class="segment-button ${state.calendarMode === "day" ? "active" : ""}" type="button" data-action="calendar-mode" data-mode="day">День</button>
+            <button class="segment-button ${state.calendarMode === "week" ? "active" : ""}" type="button" data-action="calendar-mode" data-mode="week">Неделя</button>
+          </div>
+          <div class="date-control">
+            <button class="icon-button date-arrow" type="button" data-action="shift-date" data-shift="-1" aria-label="Предыдущая ${state.calendarMode === "week" ? "неделя" : "дата"}">←</button>
+            <button class="date-label date-label-button" type="button" data-action="go-today" aria-label="Вернуться к сегодняшней дате"><strong>${escapeHtml(dateTitle)}</strong><span>${escapeHtml(dateSubtitle)}</span></button>
+            <button class="icon-button date-arrow" type="button" data-action="shift-date" data-shift="1" aria-label="Следующая ${state.calendarMode === "week" ? "неделя" : "дата"}">→</button>
+          </div>
+          ${state.calendarMode === "week" ? renderCompactWeek() : ""}
+        </div>
+        <div class="legend"><span class="badge official">● Программа</span><span class="badge personal">● Личное</span></div>
+        ${renderTimeline(selectedIso)}
+        <div class="privacy-note">События программы доступны только для просмотра. Личные события можно менять и удалять.</div>
+      </section>`;
+  }
+
+  function renderToday() {
+    const tasks = activeTasks().slice(0, 2);
+    const diaryReady = Boolean(state.diaries.day.trim());
+    return `
+      <div class="stack">
+        ${renderStageCard()}
+        ${renderScheduleBlock()}
+
+        <section class="section">
+          <div class="section-heading">
+            <div><p class="section-kicker">Что нужно сделать</p><h2>Задачи · ${activeTasks().length}</h2></div>
+            <button class="text-link" type="button" data-nav="work" data-work-section="assignments">Весь план</button>
+          </div>
+          <div class="task-list">${tasks.map(renderTask).join("")}</div>
+        </section>
+
+        <section class="section">
+          <div class="section-heading"><div><p class="section-kicker">Личная работа</p><h2>Ближайшее</h2></div></div>
+          <div class="metric-grid">
+            <button class="card-button metric-card" type="button" data-action="open-session">
+              <span class="pill violet">11:30</span>
+              <strong class="metric-value">2</strong>
+              <span class="metric-label">темы к сессии с Анной</span>
+            </button>
+            <button class="card-button metric-card" type="button" data-action="open-diary" data-diary="day">
+              <span class="pill ${diaryReady ? "" : "amber"}">${diaryReady ? "Черновик" : "До 21:30"}</span>
+              <strong class="metric-value">${diaryReady ? "✓" : "Итог"}</strong>
+              <span class="metric-label">дня · можно вставить заметки</span>
+            </button>
+          </div>
+        </section>
+      </div>`;
+  }
+
+  function renderWork() {
+    const assignments = assignmentItems();
+    const activeCount = assignments.filter((item) => item.status !== "sent").length;
+    const doneCount = assignments.filter((item) => item.status === "sent").length;
+    const section = state.workSection || "assignments";
+    return `
+      <div class="stack">
+        <article class="card plan-summary">
+          <div><p class="section-kicker">На этой неделе</p><h2>${activeCount} активных пункта</h2><p>Ближайшее: подготовить темы к сессии до 11:00</p></div>
+          <span class="plan-summary-mark">${activeCount}</span>
+        </article>
+        <div class="work-tabs" role="tablist" aria-label="Разделы моего плана">
+          ${[["assignments", "Задания", activeCount], ["session", "К сессии", state.topics.length], ["done", "Завершено", doneCount]].map(([key, label, count]) => `<button class="work-tab ${section === key ? "active" : ""}" type="button" role="tab" aria-selected="${section === key}" data-action="work-section" data-section="${key}"><strong>${count}</strong><span>${label}</span></button>`).join("")}
+        </div>
+        ${section === "assignments" ? renderAssignmentsPanel(assignments) : section === "session" ? renderSessionPanel() : renderCompletedPanel(assignments)}
+      </div>`;
+  }
+
+  function assignmentItems() {
+    const taskItems = state.tasks.map((task) => ({ ...task, kind: "task", type: "Задача", dueGroup: task.id === "t1" ? "today" : task.status === "sent" ? "done" : "week" }));
+    const analyticItems = [
+      { id: "planned", kind: "analytic", type: "Аналитика", title: "Что помогает мне оставаться в контакте", assignedBy: "Программа · этап 2", due: "До 30 августа", status: state.analytics.plannedStatus, dueGroup: state.analytics.plannedStatus === "sent" ? "done" : "week" },
+      { id: "personal", kind: "analytic", type: "Аналитика", title: "Мои привычные способы избегания", assignedBy: "Терапевтическая команда", due: "До пятницы", status: state.analytics.personalStatus, dueGroup: state.analytics.personalStatus === "sent" ? "done" : "week" },
+    ];
+    return [...taskItems, ...analyticItems];
+  }
+
+  function assignmentStatus(status) {
+    return { not_started: "Не начато", in_progress: "В работе", draft: "Есть черновик", sent: "Завершено" }[status] || "Не начато";
+  }
+
+  function renderAssignmentItem(item) {
+    const action = item.kind === "analytic" ? `data-action="open-analytic" data-analytic="${item.id}"` : `data-action="open-task" data-task-id="${item.id}"`;
+    return `
+      <button class="card-button assignment-row" type="button" ${action}>
+        <span class="assignment-icon ${item.kind}">${item.kind === "analytic" ? "≋" : "✓"}</span>
+        <span class="assignment-copy"><span class="assignment-type">${escapeHtml(item.type)}</span><strong>${escapeHtml(item.title)}</strong><small>${escapeHtml(item.due)} · ${escapeHtml(item.assignedBy)}</small><span class="badge ${item.status === "draft" ? "blue" : ""}">${assignmentStatus(item.status)}</span></span>
+        <span class="assignment-chevron" aria-hidden="true">›</span>
+      </button>`;
+  }
+
+  function renderAssignmentGroup(title, items) {
+    if (!items.length) return "";
+    return `<div class="assignment-group"><div class="assignment-group-title"><h3>${title}</h3><span>${items.length}</span></div><div class="assignment-list">${items.map(renderAssignmentItem).join("")}</div></div>`;
+  }
+
+  function renderAssignmentsPanel(items) {
+    const active = items.filter((item) => item.status !== "sent");
+    return `<section class="section work-panel"><div class="section-heading"><div><p class="section-kicker">Назначено командой</p><h2>Мои задания</h2></div></div>${renderAssignmentGroup("Сегодня", active.filter((item) => item.dueGroup === "today"))}${renderAssignmentGroup("На этой неделе", active.filter((item) => item.dueGroup === "week"))}<div class="privacy-note">Свободный самоанализ находится в «Записях» и не считается назначенным заданием.</div></section>`;
+  }
+
+  function renderCompletedPanel(items) {
+    const done = items.filter((item) => item.status === "sent");
+    return `<section class="section work-panel"><div class="section-heading"><div><p class="section-kicker">История выполнения</p><h2>Завершено</h2></div></div>${done.length ? `<div class="assignment-list">${done.map(renderAssignmentItem).join("")}</div>` : '<div class="empty-state"><div><strong>Пока пусто</strong>Здесь появятся отправленные задания и аналитики.</div></div>'}</section>`;
+  }
+
+  function renderSessionPanel() {
+    const priorityTopics = state.topics.filter((topic) => topic.priority);
+    const otherTopics = state.topics.filter((topic) => !topic.priority);
+    return `<section class="section work-panel"><button class="card-button session-summary" type="button" data-action="open-session"><span class="session-date"><strong>25</strong><small>авг</small></span><span><span class="pill violet">Сегодня · 11:30</span><h3>Сессия с Анной</h3><p>Кабинет 3 · 50 минут</p></span><span class="assignment-chevron">›</span></button>${priorityTopics.length ? `<div class="assignment-group"><div class="assignment-group-title"><h3>Особенно важно</h3><span>${priorityTopics.length}</span></div><div class="topic-list">${renderTopics(priorityTopics)}</div></div>` : ""}${otherTopics.length ? `<div class="assignment-group"><div class="assignment-group-title"><h3>Другие темы</h3><span>${otherTopics.length}</span></div><div class="topic-list">${renderTopics(otherTopics)}</div></div>` : ""}<button class="button button-soft button-wide" type="button" data-action="add-topic">${icons.plus} Добавить тему</button><p class="caption">Черновики тем видите только вы, пока сами не выберете «Поделиться с психологом».</p></section>`;
+  }
+
+  function renderTopics(topics = state.topics) {
+    return topics.map((topic) => `
+      <button class="card-button topic-card ${topic.priority ? "priority" : ""}" type="button" data-action="edit-topic" data-topic-id="${topic.id}">
+        <span><strong>${escapeHtml(topic.text)}</strong><small>${topic.shared ? "Отправлено психологу" : "Черновик · видите только вы"}</small></span>
+        <span class="assignment-chevron" aria-hidden="true">›</span>
+      </button>`).join("");
+  }
+
+  function renderDiary() {
+    const fillCards = [
+      ["day", "Итог дня", state.diaries.day ? "Есть черновик" : "Заполнить сегодня", "☼"],
+      ["week", "Мои итоги недели", state.diaries.week ? "Есть черновик" : "До воскресенья", "◫"],
+    ];
+    const privateCards = [
+      ["journal", "Дневник", "Свободные записи", "✎"],
+      ["free", "Самоанализ", "Для себя", "◇"],
+    ];
+    const renderDiaryCards = (cards) => cards.map(([key, title, meta, icon]) => `
+      <button class="card-button diary-card" type="button" data-action="open-diary" data-diary="${key}">
+        <span class="diary-icon">${icon}</span><div><h3>${title}</h3><p>${meta}</p></div>
+      </button>`).join("");
+    return `
+      <div class="stack">
+        <div class="records-intro"><p class="section-kicker">Личное пространство</p><h2>Дневники, итоги и заметки</h2><p>Здесь собраны ваши записи и опубликованные обзоры команды.</p></div>
+
+        <section class="section records-section"><div class="section-heading"><div><p class="section-kicker">По расписанию</p><h2>Заполнить</h2></div></div><div class="diary-grid">${renderDiaryCards(fillCards)}</div></section>
+
+        <section class="section records-section"><div class="section-heading"><div><p class="section-kicker">Личная история</p><h2>Для себя</h2></div></div><div class="diary-grid">${renderDiaryCards(privateCards)}</div></section>
+
+        <section class="section">
+          <div class="section-heading"><div><p class="section-kicker">Текст и голос</p><h2>Быстрые заметки</h2></div><button class="text-link" type="button" data-action="quick-note">＋ Добавить</button></div>
+          <div class="info-box">Заметки остаются личными, пока вы сами не вставите их в дневник или итог.</div>
+          <div class="note-list">${state.notes.map((note) => `
+            <article class="card note-card ${note.used ? "used" : ""}">
+              <blockquote>${escapeHtml(note.text)}</blockquote>
+              <div class="meta-row"><span class="badge">${note.type === "voice" ? "Голос" : "Текст"} · ${escapeHtml(note.createdAt)}</span>${note.used ? '<span class="badge">Вставлено в итог</span>' : ""}</div>
+            </article>`).join("")}</div>
+        </section>
+
+        <section class="section">
+          <div class="section-heading"><div><p class="section-kicker">Опубликовано для вас</p><h2>От команды</h2></div></div>
+          <button class="card-button team-review-card" type="button" data-action="open-team-review"><span class="review-icon">↗</span><span><span class="pill">Обзор недели</span><h3>Неделя 18–24 августа</h3><p>Фокус и наблюдения команды · только для чтения</p></span><span class="assignment-chevron">›</span></button>
+        </section>
+      </div>`;
+  }
+
+  function renderMaterials() {
+    const categories = ["Все", "Книги", "Статьи", "Рисунки", "Фильмы", "Видео", "Художественное", "Развлекательное", "Образовательное", "Научно-популярное"];
+    const typeFilters = { книги: "книга", статьи: "статья", рисунки: "рисунок", фильмы: "фильм", видео: "видео" };
+    const query = state.materialQuery.trim().toLowerCase();
+    const filtered = materials.filter((material) => {
+      const matchQuery = !query || `${material.title} ${material.topic} ${material.type}`.toLowerCase().includes(query);
+      const filter = state.materialFilter.toLowerCase();
+      const matchFilter = filter === "все" || material.type.toLowerCase() === typeFilters[filter] || material.category === filter;
+      return matchQuery && matchFilter;
+    });
+    return `
+      <div class="stack">
+        <div class="search-row">
+          <input id="materialSearch" class="text-control" type="search" value="${escapeHtml(state.materialQuery)}" placeholder="Найти материал" aria-label="Поиск материалов" />
+          <button class="icon-button" type="button" data-action="search-materials" aria-label="Искать">${icons.search}</button>
+        </div>
+        <div class="chip-row" aria-label="Категории материалов">
+          ${categories.map((category) => `<button class="chip ${state.materialFilter === category ? "active" : ""}" type="button" data-action="material-filter" data-filter="${category}">${category}</button>`).join("")}
+        </div>
+        <div class="material-list">${filtered.length ? filtered.map(renderMaterial).join("") : '<div class="empty-state"><div><strong>Ничего не найдено</strong>Попробуйте другой запрос или категорию.</div></div>'}</div>
+      </div>`;
+  }
+
+  function renderMaterial(material) {
+    const saved = state.savedMaterials.includes(material.id);
+    return `
+      <button class="card-button material-card" type="button" data-action="open-material" data-material-id="${material.id}">
+        <span class="material-cover ${material.color}">${material.emoji}</span>
+        <span><span class="pill ${material.color || ""}">${escapeHtml(material.type)}</span><h3 style="margin-top:8px">${escapeHtml(material.title)}</h3><p>${escapeHtml(material.topic)} · ${escapeHtml(material.duration)}</p><span class="material-meta"><span class="badge">${escapeHtml(material.category)}</span>${saved ? '<span class="badge">Сохранено</span>' : ""}</span></span>
+      </button>`;
+  }
+
+  function renderDischarged() {
+    return `
+      <div class="discharged-wrap">
+        <article class="card discharge-hero">
+          <div class="doc-icon">▤</div>
+          <span class="pill">Опубликовано 25 августа 2026</span>
+          <h2>Выписной документ</h2>
+          <p>Идентификатор DEMO-2026-08-25. В прототипе открытие и скачивание документа симулируются.</p>
+          <div class="button-row">
+            <button class="button button-primary" type="button" data-action="view-discharge">Просмотреть</button>
+            <button class="button button-secondary" type="button" data-action="download-discharge">Скачать</button>
+          </div>
+        </article>
+        <button class="card-button compact-card" type="button" data-action="open-profile"><h3>Профиль и настройки</h3><p>Контактные данные и юридические согласия</p><span class="chevron">›</span></button>
+        <div class="privacy-note">После выписки рабочие разделы программы недоступны. В демо вернуться к ним можно через переключатель режима.</div>
+      </div>`;
+  }
+
+  function openSheet(title, body, kicker = "Интерактивный макет") {
+    lastFocusedElement = document.activeElement;
+    sheetTitle.textContent = title;
+    sheetKicker.textContent = kicker;
+    sheetBody.innerHTML = body;
+    sheet.hidden = false;
+    sheetBackdrop.hidden = false;
+    document.body.classList.add("sheet-open");
+    requestAnimationFrame(() => {
+      const focusable = sheet.querySelector("input, textarea, select, button");
+      if (focusable) focusable.focus({ preventScroll: true });
+    });
+  }
+
+  function closeSheet() {
+    stopRecording();
+    sheet.hidden = true;
+    sheetBackdrop.hidden = true;
+    document.body.classList.remove("sheet-open");
+    pendingConfirm = null;
+    if (lastFocusedElement && typeof lastFocusedElement.focus === "function") lastFocusedElement.focus();
+  }
+
+  function showToast(message) {
+    clearTimeout(toastTimer);
+    toast.textContent = message;
+    toast.hidden = false;
+    toastTimer = setTimeout(() => { toast.hidden = true; }, 2600);
+  }
+
+  function openEventForm(event = null) {
+    const item = event || { date: selectedCalendarDate(), start: "14:00", end: "14:30", title: "", reminder: "За 15 минут", repeat: "Не повторять", note: "", visibility: "Только мне" };
+    openSheet(event ? "Изменить событие" : "Новое личное событие", `
+      <form class="form-grid" data-form="event" data-event-id="${event ? event.id : ""}">
+        <div class="field"><label for="eventTitle">Название *</label><input id="eventTitle" class="text-control" name="title" required maxlength="80" value="${escapeHtml(item.title)}" placeholder="Например, позвонить семье" /></div>
+        <div class="field"><label for="eventDate">Дата *</label><input id="eventDate" class="text-control" type="date" name="date" required value="${escapeHtml(item.date)}" /></div>
+        <div class="form-row">
+          <div class="field"><label for="eventStart">Начало *</label><input id="eventStart" class="text-control" type="time" name="start" required value="${escapeHtml(item.start)}" /></div>
+          <div class="field"><label for="eventEnd">Окончание *</label><input id="eventEnd" class="text-control" type="time" name="end" required value="${escapeHtml(item.end)}" /></div>
+        </div>
+        <div class="form-row">
+          <div class="field"><label for="eventReminder">Напоминание</label><select id="eventReminder" class="select-control" name="reminder">${["Нет", "За 15 минут", "За 1 час"].map((value) => `<option ${item.reminder === value ? "selected" : ""}>${value}</option>`).join("")}</select></div>
+          <div class="field"><label for="eventRepeat">Повторение</label><select id="eventRepeat" class="select-control" name="repeat">${["Не повторять", "Каждую неделю"].map((value) => `<option ${item.repeat === value ? "selected" : ""}>${value}</option>`).join("")}</select></div>
+        </div>
+        <div class="field"><label for="eventNote">Заметка</label><textarea id="eventNote" class="textarea-control" name="note" style="min-height:84px" placeholder="Необязательно">${escapeHtml(item.note)}</textarea></div>
+        <div class="field"><label for="eventVisibility">Видимость</label><select id="eventVisibility" class="select-control" name="visibility">${["Только мне", "Команде видна только занятость", "Показать команде подробности"].map((value) => `<option ${item.visibility === value ? "selected" : ""}>${value}</option>`).join("")}</select><small>Это личное событие, оно не меняет официальное расписание.</small></div>
+        <div class="button-row"><button class="button button-primary" type="submit">Сохранить</button>${event ? '<button class="button button-danger" type="button" data-action="delete-event" data-event-id="' + event.id + '">Удалить</button>' : '<button class="button button-secondary" type="button" data-action="close-sheet">Отмена</button>'}</div>
+      </form>`, "Личный календарь");
+  }
+
+  function openOfficialEvent(event) {
+    openSheet(event.title, `
+      <div class="stack">
+        <div class="info-box">Официальное событие программы доступно только для просмотра.</div>
+        <article class="card"><div class="meta-row"><span class="badge official">Программа</span><strong>${event.start}–${event.end}</strong></div><h3>${escapeHtml(event.title)}</h3><p class="caption">${escapeHtml(event.place)} · ${escapeHtml(event.owner)}</p></article>
+        <button class="button button-secondary button-wide" type="button" data-action="close-sheet">Закрыть</button>
+      </div>`, "Расписание программы");
+  }
+
+  function openTask(task) {
+    const statusText = { not_started: "Не начато", in_progress: "В работе", sent: "Завершено" }[task.status];
+    const primaryAction = task.status === "not_started"
+      ? `<button class="button button-primary" type="button" data-action="cycle-task" data-task-id="${task.id}">Начать</button>`
+      : task.status === "in_progress"
+        ? `<button class="button button-primary" type="button" data-action="confirm-task-send" data-task-id="${task.id}">Отправить</button>`
+        : "";
+    openSheet(task.title, `
+      <div class="stack">
+        <article class="card"><div class="meta-row"><span class="pill ${task.priority === "Важно" ? "rose" : ""}">${task.priority}</span><span class="badge">${statusText}</span></div><p class="caption" style="margin-top:12px">Назначил: ${escapeHtml(task.assignedBy)}<br>Срок: ${escapeHtml(task.due)}<br>Связано: ${escapeHtml(task.relation)}</p></article>
+        <div class="button-row">${primaryAction}<button class="button button-secondary" type="button" data-action="close-sheet">Закрыть</button></div>
+      </div>`, "Задача от команды");
+  }
+
+  function openAnalytic(kind) {
+    const config = {
+      planned: ["Что помогает мне оставаться в контакте", "Плановая аналитика этапа", "Опишите ситуации, в которых вам удаётся оставаться в контакте с собой и другими. Что этому помогает?"],
+      personal: ["Мои привычные способы избегания", "Индивидуальная аналитика", "Заметьте повторяющиеся способы не встречаться с трудным чувством. Приведите 2–3 конкретных примера."],
+      free: ["Свободный самоанализ", "Личная запись", "Эта запись остаётся для вас и не считается выполнением назначенной работы."],
+    }[kind];
+    openSheet(config[0], `
+      <form class="form-grid" data-form="analytic" data-analytic="${kind}">
+        <div class="info-box">${escapeHtml(config[2])}</div>
+        <div class="field"><label for="analyticText">Ваш текст</label><textarea id="analyticText" class="textarea-control" name="text" placeholder="Можно начать с конкретной ситуации…">${escapeHtml(state.analytics[kind])}</textarea></div>
+        <div class="button-row"><button class="button button-secondary" type="submit" value="draft">Сохранить черновик</button>${kind !== "free" ? '<button class="button button-primary" type="submit" value="send">Отправить</button>' : ""}</div>
+      </form>`, config[1]);
+  }
+
+  function openTopicForm(topic = null) {
+    openSheet(topic ? "Изменить тему" : "Новая тема", `
+      <form class="form-grid" data-form="topic" data-topic-id="${topic ? topic.id : ""}">
+        <div class="field"><label for="topicText">Что важно обсудить? *</label><textarea id="topicText" class="textarea-control" name="text" required placeholder="Напишите своими словами">${escapeHtml(topic?.text || "")}</textarea></div>
+        <label class="check-card"><input type="checkbox" name="priority" ${topic?.priority ? "checked" : ""} /><span><strong>Особенно важно обсудить</strong><br><small>Тема будет заметнее в вашем списке. Это не клинический «красный флаг».</small></span></label>
+        <label class="check-card"><input type="checkbox" name="shared" ${topic?.shared ? "checked" : ""} /><span><strong>Поделиться с психологом</strong><br><small>В демо отправка только симулируется.</small></span></label>
+        <div class="button-row"><button class="button button-primary" type="submit">Сохранить</button><button class="button button-soft" type="button" data-action="voice-topic">🎙 Голосом</button></div>
+        ${topic ? `<div class="button-row"><button class="button button-secondary" type="button" data-action="move-topic" data-topic-id="${topic.id}" data-direction="up">↑ Выше</button><button class="button button-secondary" type="button" data-action="move-topic" data-topic-id="${topic.id}" data-direction="down">↓ Ниже</button></div>` : ""}
+        ${topic ? '<button class="button button-danger button-wide" type="button" data-action="delete-topic" data-topic-id="' + topic.id + '">Удалить тему</button>' : ""}
+      </form>`, "К ближайшей сессии");
+  }
+
+  function openSession() {
+    openSheet("Сессия с Анной", `
+      <div class="stack">
+        <article class="card"><div class="meta-row"><span class="pill violet">Сегодня · 11:30</span><span class="badge">50 минут</span></div><h3>Психолог Анна · кабинет 3</h3><p class="caption">В карточке нет заметок специалиста — только время и ваша повестка.</p></article>
+        <div class="section-heading"><div><p class="section-kicker">Ваша повестка</p><h3>Темы · ${state.topics.length}</h3></div></div>
+        <div class="topic-list">${renderTopics()}</div>
+        <button class="button button-primary button-wide" type="button" data-action="add-topic">${icons.plus} Добавить тему</button>
+      </div>`, "Ближайшая сессия");
+  }
+
+  function openQuickNote(mode = "text", transcript = "") {
+    if (mode === "voice" && !transcript) {
+      openSheet("Голосовая заметка", `
+        <div class="stack">
+          <div class="record-panel">
+            <button class="record-button" type="button" data-action="start-recording" aria-label="Начать имитацию записи"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3Z"/><path d="M19 11v1a7 7 0 0 1-14 0v-1M12 19v3"/></svg></button>
+            <h3>Нажмите, чтобы начать</h3><p>Это локальная имитация — доступ к микрофону не запрашивается.</p>
+          </div>
+          <button class="button button-secondary button-wide" type="button" data-action="quick-note-text">Напечатать вместо этого</button>
+        </div>`, "Быстрая заметка");
+      return;
+    }
+    openSheet(transcript ? "Проверьте расшифровку" : "Быстрая заметка", `
+      <form class="form-grid" data-form="note" data-note-type="${transcript ? "voice" : "text"}">
+        <div class="field"><label for="noteText">${transcript ? "Текст после записи" : "Что важно не забыть?"}</label><textarea id="noteText" class="textarea-control" name="text" required placeholder="Заметка для себя">${escapeHtml(transcript)}</textarea><small>Заметка остаётся личной, пока вы сами её куда-то не вставите.</small></div>
+        <div class="button-row"><button class="button button-primary" type="submit">Сохранить</button>${transcript ? '<button class="button button-secondary" type="button" data-action="quick-note-voice">Записать заново</button>' : '<button class="button button-soft" type="button" data-action="quick-note-voice">🎙 Голосом</button>'}</div>
+      </form>`, transcript ? "Локальная имитация голоса" : "Личная история");
+  }
+
+  function startRecording() {
+    recordingStartedAt = Date.now();
+    sheetBody.innerHTML = `
+      <div class="record-panel">
+        <button class="record-button recording" type="button" data-action="stop-recording" aria-label="Остановить запись"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="1"/></svg></button>
+        <h3>Запись…</h3><p>Нажмите «Стоп», когда закончите.</p><div id="recordingTimer" class="record-timer">00:00</div>
+      </div>`;
+    recordingTimer = setInterval(() => {
+      const node = document.querySelector("#recordingTimer");
+      if (!node) return;
+      const seconds = Math.floor((Date.now() - recordingStartedAt) / 1000);
+      node.textContent = `00:${String(seconds).padStart(2, "0")}`;
+    }, 250);
+  }
+
+  function stopRecording() {
+    clearInterval(recordingTimer);
+    recordingTimer = null;
+    recordingStartedAt = null;
+  }
+
+  function finishRecording() {
+    stopRecording();
+    openQuickNote("voice", "После группы заметил, что мне трудно просить о помощи.");
+  }
+
+  function openDiary(kind) {
+    const labels = {
+      journal: ["Дневник", "Свободная запись"],
+      day: ["Итог дня", "Сегодня, 25 августа"],
+      week: ["Мои итоги недели", "Неделя 24–30 августа"],
+      free: ["Самоанализ", "Личная запись"],
+    }[kind];
+    openSheet(labels[0], `
+      <form class="form-grid" data-form="diary" data-diary="${kind}">
+        <div class="field"><label for="diaryText">Ваш текст</label><textarea id="diaryText" class="textarea-control" name="text" style="min-height:180px" placeholder="Что сегодня было важным?">${escapeHtml(state.diaries[kind])}</textarea></div>
+        ${state.notes.length ? `<fieldset class="field"><legend>Подглядеть в быстрые заметки</legend><div class="check-list">${state.notes.map((note) => `<label class="check-card"><input type="checkbox" name="noteIds" value="${note.id}" /><span>${escapeHtml(note.text)}<br><small>${escapeHtml(note.createdAt)}${note.used ? " · уже использовано" : ""}</small></span></label>`).join("")}</div><button class="button button-soft button-wide" type="button" data-action="insert-notes">Вставить выбранное в текст</button></fieldset>` : ""}
+        <div class="button-row"><button class="button button-secondary" type="submit" value="draft">Сохранить черновик</button><button class="button button-primary" type="submit" value="send">${kind === "free" || kind === "journal" ? "Сохранить" : "Отправить"}</button></div>
+      </form>`, labels[1]);
+  }
+
+  function openTeamReview() {
+    openSheet("Обзор недели от команды", `
+      <div class="stack">
+        <div class="info-box">Это опубликованный обзор команды. Он отличается от формы «Мои итоги недели» и доступен только для чтения.</div>
+        <article class="card"><p class="section-kicker">Краткий итог</p><h3>Неделя 18–24 августа</h3><p class="caption">Алексей чаще замечал напряжение до того, как оно переходило в уход от контакта.</p></article>
+        <article class="card"><p class="section-kicker">Что получилось</p><p class="caption">Назвать потребность в поддержке на группе и заранее подготовиться к семейному звонку.</p></article>
+        <article class="card"><p class="section-kicker">Важные темы</p><p class="caption">Просьба о помощи, тревога перед возвращением домой, устойчивый ритм сна.</p></article>
+        <article class="card"><p class="section-kicker">Фокус следующей недели</p><p class="caption">Продолжить замечать момент выбора и обсуждать его на индивидуальной сессии.</p></article>
+        <span class="badge">Опубликовано 24 августа · демо</span>
+      </div>`, "Только для чтения");
+  }
+
+  function openMaterial(id) {
+    const material = materials.find((item) => item.id === id);
+    const saved = state.savedMaterials.includes(id);
+    if (!material) return;
+    openSheet(material.title, `
+      <div class="stack">
+        <div class="material-cover ${material.color}" style="width:100%;height:140px;font-size:42px">${material.emoji}</div>
+        <div class="legend"><span class="pill ${material.color || ""}">${escapeHtml(material.type)}</span><span class="badge">${escapeHtml(material.category)}</span><span class="badge">${escapeHtml(material.duration)}</span></div>
+        <p class="caption" style="font-size:12px">${escapeHtml(material.description)}</p>
+        <div class="button-row"><button class="button button-primary" type="button" data-action="start-material" data-material-id="${id}">${material.type === "Видео" || material.type === "Фильм" ? "Начать просмотр" : "Начать читать"}</button><button class="button button-secondary" type="button" data-action="save-material" data-material-id="${id}">${saved ? "Убрать" : "Сохранить"}</button></div>
+        <div class="warning-box">Открытие материала в этом прототипе симулируется. Внешних ссылок и загрузки нет.</div>
+      </div>`, "Библиотека · демо");
+  }
+
+  function openHelp() {
+    const psychDisabled = state.stage === "discharged";
+    const latestRequest = state.supportRequests.find((request) => !psychDisabled || request.kind === "tech");
+    openSheet("Чем помочь?", `
+      <div class="help-grid">
+        <button class="card-button help-choice" type="button" data-action="help-tech"><span class="help-icon">⌁</span><h3>Техническая помощь</h3><p>Что-то не открывается или работает непонятно</p></button>
+        ${psychDisabled ? "" : '<button class="card-button help-choice" type="button" data-action="help-psych"><span class="help-icon">♡</span><h3>Психологическая поддержка</h3><p>Написать психологу или ведущему</p></button>'}
+      </div>
+      ${latestRequest ? `<article class="card" style="margin-top:12px"><div class="meta-row"><div><p class="section-kicker">Последнее обращение</p><h3 style="margin:5px 0 0">${latestRequest.kind === "tech" ? "Техническая помощь" : "Психологическая поддержка"}</h3></div><span class="badge">${escapeHtml(latestRequest.status)}</span></div><button class="button button-soft button-wide" style="margin-top:12px" type="button" data-action="cycle-help-status">Показать следующий статус</button></article>` : ""}
+      ${psychDisabled ? '<div class="privacy-note" style="margin-top:12px">После выписки здесь остаётся только помощь с доступом к документам и профилем.</div>' : '<div class="warning-box" style="margin-top:12px">Этот раздел не обещает экстренную или круглосуточную помощь. Кризисный маршрут будет определён отдельно.</div>'}`, "Help · два разных маршрута");
+  }
+
+  function openHelpForm(kind) {
+    const technical = kind === "tech";
+    openSheet(technical ? "Техническая помощь" : "Психологическая поддержка", `
+      <form class="form-grid" data-form="help" data-help-kind="${kind}">
+        ${technical ? "" : '<div class="field"><label for="helpRecipient">Кому</label><select id="helpRecipient" class="select-control" name="recipient"><option>Психолог Анна</option><option>Ведущий послелечки</option></select></div>'}
+        <div class="field"><label for="helpText">Сообщение *</label><textarea id="helpText" class="textarea-control" name="text" required placeholder="Опишите, что произошло или какая поддержка нужна"></textarea></div>
+        ${technical ? '<button class="button button-secondary button-wide" type="button" data-action="mock-attachment">＋ Прикрепить скриншот (симуляция)</button>' : '<button class="button button-soft button-wide" type="button" data-action="voice-help">🎙 Надиктовать (симуляция)</button>'}
+        <button class="button button-primary button-wide" type="submit">Отправить</button>
+        <div class="privacy-note">В демо обращение не покидает браузер. После отправки будет показан только пример статуса.</div>
+      </form>`, technical ? "Вопрос о работе приложения" : "Не экстренный канал связи");
+  }
+
+  function openProfile() {
+    const meta = stageMeta[state.stage];
+    openSheet("Профиль", `
+      <div class="stack">
+        <article class="card"><div class="meta-row"><span class="pill">Демо-профиль</span><span class="badge">Алексей</span></div><h3 style="margin-bottom:5px">${escapeHtml(meta.label)}</h3><p class="caption">В реальном приложении этап приходит с сервера и не переключается клиентом.</p></article>
+        <div class="field"><label for="mobileStageSelect">Режим просмотра прототипа</label><select id="mobileStageSelect" class="select-control">${Object.entries(stageMeta).map(([key, item]) => `<option value="${key}" ${state.stage === key ? "selected" : ""}>${escapeHtml(item.short)}</option>`).join("")}</select></div>
+        <button class="button button-secondary button-wide" type="button" data-action="toggle-demo-console">Показать панель демо</button>
+        <button class="button button-secondary button-wide" type="button" data-action="legal-settings">Юридические настройки</button>
+      </div>`, "Алексей · вымышленные данные");
+  }
+
+  function openConfirm(title, message, callback) {
+    pendingConfirm = callback;
+    openSheet(title, `<div class="stack"><div class="warning-box">${escapeHtml(message)}</div><div class="button-row"><button class="button button-primary" type="button" data-action="confirm-proceed">Продолжить</button><button class="button button-secondary" type="button" data-action="close-sheet">Отмена</button></div></div>`, "Подтверждение");
+  }
+
+  function cycleTask(id) {
+    const task = state.tasks.find((item) => item.id === id);
+    if (!task || task.status === "sent") {
+      showToast("Задача уже отправлена");
+      return;
+    }
+    task.status = task.status === "not_started" ? "in_progress" : "sent";
+    const message = task.status === "in_progress" ? "Задача переведена в работу" : "Отправка задачи симулирована";
+    closeSheet();
+    render();
+    showToast(message);
+  }
+
+  function deleteEvent(id) {
+    state.personalEvents = state.personalEvents.filter((event) => event.id !== id);
+    closeSheet();
+    render();
+    showToast("Личное событие удалено");
+  }
+
+  function deleteTopic(id) {
+    state.topics = state.topics.filter((topic) => topic.id !== id);
+    closeSheet();
+    render();
+    showToast("Тема удалена");
+  }
+
+  function handleClick(event) {
+    const nav = event.target.closest("[data-nav]");
+    if (nav) {
+      state.activeScreen = nav.dataset.nav;
+      if (nav.dataset.workSection) state.workSection = nav.dataset.workSection;
+      render();
+      screenRoot.scrollTop = 0;
+      return;
+    }
+    const target = event.target.closest("[data-action]");
+    if (!target) return;
+    const action = target.dataset.action;
+
+    if (action === "close-sheet") closeSheet();
+    if (action === "open-help") openHelp();
+    if (action === "open-profile") openProfile();
+    if (action === "add-event") openEventForm();
+    if (action === "open-event") {
+      if (target.dataset.eventKind === "personal") openEventForm(state.personalEvents.find((item) => item.id === target.dataset.eventId));
+      else openOfficialEvent((officialEvents[state.stage] || []).find((item) => item.id === target.dataset.eventId));
+    }
+    if (action === "delete-event") openConfirm("Удалить событие?", "Личное событие исчезнет из вашего расписания.", () => deleteEvent(target.dataset.eventId));
+    if (action === "cycle-task") cycleTask(target.dataset.taskId);
+    if (action === "confirm-task-send") openConfirm("Отправить задание?", "В прототипе отправка только изменит демонстрационный статус.", () => cycleTask(target.dataset.taskId));
+    if (action === "open-task") openTask(state.tasks.find((item) => item.id === target.dataset.taskId));
+    if (action === "calendar-mode") {
+      if (state.calendarMode === "week" && target.dataset.mode === "day") {
+        const selected = weekDates()[Math.min(6, Math.max(0, state.weekSelectedDay || 0))].date;
+        const demo = new Date(`${DEMO_DATE}T12:00:00`);
+        state.dayOffset = Math.round((selected - demo) / 86400000);
+      } else if (state.calendarMode === "day" && target.dataset.mode === "week") {
+        const current = new Date(`${DEMO_DATE}T12:00:00`);
+        current.setDate(current.getDate() + state.dayOffset);
+        state.weekSelectedDay = (current.getDay() + 6) % 7;
+      }
+      state.calendarMode = target.dataset.mode;
+      render();
+    }
+    if (action === "shift-date") { state.dayOffset += Number(target.dataset.shift) * (state.calendarMode === "week" ? 7 : 1); render(); }
+    if (action === "go-today") { state.dayOffset = 0; state.weekSelectedDay = 1; render(); }
+    if (action === "select-week-day") { state.weekSelectedDay = Number(target.dataset.index); render(); }
+    if (action === "work-section") { state.workSection = target.dataset.section; render(); }
+    if (action === "open-analytic") openAnalytic(target.dataset.analytic);
+    if (action === "open-session") openSession();
+    if (action === "add-topic") openTopicForm();
+    if (action === "edit-topic") openTopicForm(state.topics.find((item) => item.id === target.dataset.topicId));
+    if (action === "delete-topic") openConfirm("Удалить тему?", "Она исчезнет из вашей повестки к сессии.", () => deleteTopic(target.dataset.topicId));
+    if (action === "move-topic") {
+      const index = state.topics.findIndex((item) => item.id === target.dataset.topicId);
+      const next = target.dataset.direction === "up" ? Math.max(0, index - 1) : Math.min(state.topics.length - 1, index + 1);
+      [state.topics[index], state.topics[next]] = [state.topics[next], state.topics[index]];
+      closeSheet(); render(); showToast("Порядок тем изменён");
+    }
+    if (action === "voice-topic") {
+      const textarea = document.querySelector("#topicText");
+      if (textarea) textarea.value = "Хочу обсудить тревогу перед возвращением домой";
+      showToast("Голосовой ввод симулирован");
+    }
+    if (action === "quick-note" || action === "quick-note-text") openQuickNote("text");
+    if (action === "quick-note-voice") openQuickNote("voice");
+    if (action === "start-recording") startRecording();
+    if (action === "stop-recording") finishRecording();
+    if (action === "open-diary") openDiary(target.dataset.diary);
+    if (action === "insert-notes") {
+      const selected = [...document.querySelectorAll('input[name="noteIds"]:checked')];
+      const textarea = document.querySelector("#diaryText");
+      if (!selected.length || !textarea) { showToast("Сначала выберите заметку"); return; }
+      const texts = selected.map((input) => state.notes.find((note) => note.id === input.value)?.text).filter(Boolean);
+      textarea.value = `${textarea.value}${textarea.value ? "\n\n" : ""}${texts.map((text) => `• ${text}`).join("\n")}`;
+      showToast("Заметки вставлены в текст");
+    }
+    if (action === "open-team-review") openTeamReview();
+    if (action === "material-filter") { state.materialFilter = target.dataset.filter; render(); }
+    if (action === "search-materials") { state.materialQuery = document.querySelector("#materialSearch")?.value || ""; render(); }
+    if (action === "open-material") openMaterial(target.dataset.materialId);
+    if (action === "save-material") {
+      const id = target.dataset.materialId;
+      state.savedMaterials = state.savedMaterials.includes(id) ? state.savedMaterials.filter((item) => item !== id) : [...state.savedMaterials, id];
+      closeSheet(); render(); showToast(state.savedMaterials.includes(id) ? "Материал сохранён" : "Материал убран из сохранённых");
+    }
+    if (action === "start-material") showToast("Открытие материала симулировано");
+    if (action === "help-tech") openHelpForm("tech");
+    if (action === "help-psych") openHelpForm("psych");
+    if (action === "cycle-help-status") {
+      const request = state.supportRequests.find((item) => state.stage !== "discharged" || item.kind === "tech");
+      if (request) {
+        const statuses = ["Отправлено · демо", "Доставлено · демо", "Просмотрено · демо"];
+        request.status = statuses[Math.min(statuses.length - 1, statuses.indexOf(request.status) + 1)];
+        saveState(); openHelp(); showToast(`Статус: ${request.status}`);
+      }
+    }
+    if (action === "mock-attachment") { target.textContent = "✓ Скриншот прикреплён (демо)"; showToast("Прикрепление симулировано"); }
+    if (action === "voice-help") { const input = document.querySelector("#helpText"); if (input) input.value = "Мне нужна поддержка перед разговором с семьёй."; showToast("Голосовой ввод симулирован"); }
+    if (action === "toggle-demo-console") { closeSheet(); demoConsole.classList.toggle("mobile-open"); }
+    if (action === "legal-settings") showToast("Юридические настройки — демонстрационный экран");
+    if (action === "view-discharge") showToast("Просмотр документа симулирован");
+    if (action === "download-discharge") showToast("Скачивание документа симулировано");
+    if (action === "confirm-proceed" && pendingConfirm) { const callback = pendingConfirm; pendingConfirm = null; callback(); }
+  }
+
+  function handleSubmit(event) {
+    const form = event.target.closest("form[data-form]");
+    if (!form) return;
+    event.preventDefault();
+    if (!form.reportValidity()) return;
+    const data = new FormData(form);
+    const type = form.dataset.form;
+
+    if (type === "event") {
+      const item = {
+        id: form.dataset.eventId || `p${Date.now()}`,
+        title: data.get("title").trim(),
+        date: data.get("date"),
+        start: data.get("start"),
+        end: data.get("end"),
+        reminder: data.get("reminder"),
+        repeat: data.get("repeat"),
+        note: data.get("note").trim(),
+        visibility: data.get("visibility"),
+      };
+      if (item.end <= item.start) { showToast("Окончание должно быть позже начала"); return; }
+      const index = state.personalEvents.findIndex((eventItem) => eventItem.id === item.id);
+      if (index >= 0) state.personalEvents[index] = item;
+      else state.personalEvents.push(item);
+      closeSheet(); render(); showToast(index >= 0 ? "Событие обновлено" : "Личное событие добавлено");
+    }
+
+    if (type === "analytic") {
+      const kind = form.dataset.analytic;
+      const intent = event.submitter?.value || "draft";
+      state.analytics[kind] = data.get("text").trim();
+      if (intent === "send" && kind !== "free") {
+        openConfirm("Отправить работу?", "После демонстрационной отправки статус изменится. Реальных данных никто не получит.", () => {
+          state.analytics[kind + "Status"] = "sent";
+          closeSheet(); render(); showToast("Отправка аналитики симулирована");
+        });
+      } else {
+        state.analytics[kind + "Status"] = "draft";
+        closeSheet(); render(); showToast("Черновик сохранён в этом браузере");
+      }
+    }
+
+    if (type === "topic") {
+      const item = { id: form.dataset.topicId || `q${Date.now()}`, text: data.get("text").trim(), priority: data.get("priority") === "on", shared: data.get("shared") === "on" };
+      const index = state.topics.findIndex((topic) => topic.id === item.id);
+      if (index >= 0) state.topics[index] = item; else state.topics.push(item);
+      closeSheet(); render(); showToast(item.shared ? "Тема сохранена, отправка психологу симулирована" : "Тема добавлена в вашу повестку");
+    }
+
+    if (type === "note") {
+      state.notes.unshift({ id: `n${Date.now()}`, createdAt: "Только что", type: form.dataset.noteType, text: data.get("text").trim(), used: false });
+      closeSheet(); render(); showToast("Заметка сохранена только в этом браузере");
+    }
+
+    if (type === "diary") {
+      const kind = form.dataset.diary;
+      const intent = event.submitter?.value || "draft";
+      state.diaries[kind] = data.get("text").trim();
+      const selectedIds = data.getAll("noteIds");
+      state.notes.forEach((note) => { if (selectedIds.includes(note.id)) note.used = true; });
+      closeSheet(); render();
+      showToast(intent === "send" && !["free", "journal"].includes(kind) ? "Отправка дневника симулирована" : "Запись сохранена в этом браузере");
+    }
+
+    if (type === "help") {
+      const kind = form.dataset.helpKind;
+      state.supportRequests.unshift({ kind, text: data.get("text").trim(), status: "Отправлено · демо" });
+      closeSheet(); render(); showToast("Обращение отправлено · демонстрация");
+    }
+  }
+
+  document.addEventListener("click", handleClick);
+  document.addEventListener("submit", handleSubmit);
+  sheetBackdrop.addEventListener("click", closeSheet);
+  quickNoteFab.addEventListener("click", () => openQuickNote("text"));
+  stageSelect.addEventListener("change", (event) => {
+    state.stage = event.target.value;
+    state.activeScreen = "today";
+    demoConsole.classList.remove("mobile-open");
+    closeSheet(); render(); showToast(`Режим макета: ${stageMeta[state.stage].short}`);
+  });
+  document.querySelector("#resetDemo").addEventListener("click", () => {
+    state = clone(baseState);
+    localStorage.removeItem(STORAGE_KEY);
+    demoConsole.classList.remove("mobile-open");
+    closeSheet(); render(); showToast("Демо возвращено в исходное состояние");
+  });
+  document.addEventListener("change", (event) => {
+    if (event.target.id === "mobileStageSelect") {
+      state.stage = event.target.value;
+      state.activeScreen = "today";
+      stageSelect.value = state.stage;
+      closeSheet(); render(); showToast(`Режим макета: ${stageMeta[state.stage].short}`);
+    }
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !sheet.hidden) closeSheet();
+    if (event.key === "Enter" && event.target.id === "materialSearch") {
+      event.preventDefault();
+      state.materialQuery = event.target.value;
+      render();
+    }
+  });
+
+  render();
+})();

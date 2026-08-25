@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light" />
+    <meta name="theme-color" content="#faf8f4" />
+    <title>RRM Client — интерактивный макет</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2216%22 fill=%22%2391a083%22/%3E%3Ctext x=%2232%22 y=%2241%22 text-anchor=%22middle%22 font-size=%2228%22 fill=%22white%22%3ER%3C/text%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="workbench">
+      <aside class="demo-console" aria-label="Управление прототипом">
+        <div>
+          <p class="eyebrow">RRM Client</p>
+          <h1>Интерактивный макет</h1>
+          <p class="console-copy">
+            Вымышленные данные. Всё работает только в этом браузере и ничего не отправляет.
+          </p>
+        </div>
+
+        <div class="console-section">
+          <label class="field-label" for="stageSelect">Режим макета</label>
+          <select id="stageSelect" class="select-control">
+            <option value="main">Основная программа</option>
+            <option value="stabilization">Стабилизация</option>
+            <option value="aftercare">Послелечка</option>
+            <option value="discharged">Выписан</option>
+          </select>
+          <p class="field-help">В настоящем приложении этап устанавливает команда.</p>
+        </div>
+
+        <div class="console-section console-checklist">
+          <p class="field-label">Попробуйте</p>
+          <ol>
+            <li>Добавить личное событие</li>
+            <li>Перевести задачу в работу</li>
+            <li>Наговорить быструю заметку</li>
+            <li>Вставить её в итог дня</li>
+            <li>Добавить тему к психологу</li>
+          </ol>
+        </div>
+
+        <button id="resetDemo" class="button button-secondary button-wide" type="button">
+          Сбросить демо
+        </button>
+      </aside>
+
+      <section class="device-shell" aria-label="Мобильное приложение RRM Client">
+        <div class="demo-ribbon">
+          <span class="demo-dot" aria-hidden="true"></span>
+          Демо-данные · ничего не отправляется
+        </div>
+
+        <div id="app" class="app-shell">
+          <header id="appHeader" class="app-header"></header>
+          <main id="screenRoot" class="screen-root" tabindex="-1"></main>
+          <button id="quickNoteFab" class="quick-note-fab" type="button" aria-label="Быстрая заметка">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3Z"/><path d="M19 11v1a7 7 0 0 1-14 0v-1M12 19v3M8 22h8"/></svg>
+            <span>Заметка</span>
+          </button>
+          <nav id="bottomNav" class="bottom-nav" aria-label="Основная навигация"></nav>
+        </div>
+
+        <div id="sheetBackdrop" class="sheet-backdrop" hidden></div>
+        <section id="bottomSheet" class="bottom-sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" hidden>
+          <div class="sheet-handle" aria-hidden="true"></div>
+          <div class="sheet-heading">
+            <div>
+              <p id="sheetKicker" class="sheet-kicker"></p>
+              <h2 id="sheetTitle"></h2>
+            </div>
+            <button class="icon-button" type="button" data-action="close-sheet" aria-label="Закрыть">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg>
+            </button>
+          </div>
+          <div id="sheetBody" class="sheet-body"></div>
+        </section>
+
+        <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+      </section>
+    </div>
+
+    <script src="./app.js" defer></script>
+  </body>
+</html>
