@@ -237,6 +237,7 @@
         <h1 class="header-title">Сегодня</h1>
       </div>
       <div class="header-actions">
+        <button class="icon-button assistant-button" type="button" data-action="open-lenochka" aria-label="Леночка — помощник по плану">✦</button>
         <button class="icon-button" type="button" data-action="open-profile" aria-label="Профиль и варианты макета">${icons.user}</button>
       </div>` : `
       <div class="header-copy">
@@ -244,6 +245,7 @@
         <h1 class="header-title">${discharged ? "Мои документы" : screenTitle()}</h1>
       </div>
       <div class="header-actions">
+        <button class="icon-button assistant-button" type="button" data-action="open-lenochka" aria-label="Леночка — помощник по плану">✦</button>
         <button class="icon-button" type="button" data-action="open-help" aria-label="Помощь">${icons.help}</button>
         <button class="icon-button" type="button" data-action="open-profile" aria-label="Профиль и режим макета">${icons.user}</button>
       </div>`;
@@ -856,6 +858,16 @@
       </div>`, "Библиотека · демо");
   }
 
+  function openLenochka(intent = "start") {
+    const responses = {
+      start: `<p class="assistant-lead">Я могу помочь пройти шаг дня, подготовить личную тему к сессии или начать запись. Выберите, с чего начать.</p><div class="assistant-choice-list"><button type="button" data-action="lenochka-intent" data-lenochka-intent="schedule"><strong>Разобрать мой день</strong><span>Только ваше расписание и шаги программы</span></button><button type="button" data-action="lenochka-intent" data-lenochka-intent="session"><strong>Подготовиться к сессии</strong><span>Помогу сформулировать личную тему</span></button><button type="button" data-action="lenochka-intent" data-lenochka-intent="diary"><strong>Начать дневник чувств</strong><span>Один короткий вопрос для записи</span></button></div>`,
+      schedule: `<div class="assistant-message"><span>Леночка</span><p>Сегодня у вас ПДГ в 09:00, сессия в 11:30 и личная запись после неё. Что хотите открыть?</p></div><div class="assistant-choice-list"><button type="button" data-action="lenochka-open-flow" data-flow-step="0"><strong>ПДГ</strong><span>Время и место встречи</span></button><button type="button" data-action="lenochka-open-flow" data-flow-step="1"><strong>Сессия</strong><span>Ваша личная повестка</span></button></div>`,
+      session: `<div class="assistant-message"><span>Леночка</span><p>Перед сессией можно выбрать одну тему, с которой хочется начать. Я не вижу заметок специалистов и не даю клинических рекомендаций.</p></div><div class="assistant-topic-picks">${state.topics.slice(0, 2).map((topic) => `<button type="button" data-action="lenochka-pick-topic" data-topic-id="${topic.id}">${escapeHtml(topic.text)}</button>`).join("")}</div>`,
+      diary: `<div class="assistant-message"><span>Леночка</span><p>Один вопрос для начала: что вы заметили в себе после сегодняшней встречи?</p></div><button class="button button-primary button-wide" type="button" data-action="lenochka-open-flow" data-flow-step="2">Открыть дневник чувств</button>`,
+    };
+    openSheet("Леночка", `<div class="assistant-sheet"><div class="assistant-identity"><span class="assistant-avatar">Л</span><div><strong>Помощник по вашему плану</strong><small>Демо · личные данные не отправляются</small></div></div>${responses[intent] || responses.start}<div class="privacy-note">Леночка работает только с тем, что опубликовано для вас: вашими шагами дня, личными темами и материалами. Она не заменяет психолога и не принимает решений о лечении.</div></div>`, "Резидентский помощник");
+  }
+
   function openHelp() {
     const psychDisabled = state.stage === "discharged";
     const latestRequest = state.supportRequests.find((request) => !psychDisabled || request.kind === "tech");
@@ -940,6 +952,25 @@
     if (action === "close-sheet") closeSheet();
     if (action === "open-help") openHelp();
     if (action === "open-profile") openProfile();
+    if (action === "open-lenochka") openLenochka();
+    if (action === "lenochka-intent") openLenochka(target.dataset.lenochkaIntent);
+    if (action === "lenochka-open-flow") {
+      state.deviceMode = "flow";
+      state.dayFlowStep = Number(target.dataset.flowStep);
+      state.flowDetail = Number(target.dataset.flowStep);
+      closeSheet();
+      render();
+    }
+    if (action === "lenochka-pick-topic") {
+      const topic = state.topics.find((item) => item.id === target.dataset.topicId);
+      if (!topic) return;
+      state.deviceMode = "flow";
+      state.dayFlowStep = 1;
+      state.flowDetail = 1;
+      closeSheet();
+      render();
+      showToast("Тема оставлена в вашей повестке к сессии");
+    }
     if (action === "device-mode") {
       state.deviceMode = target.dataset.deviceMode;
       render();
