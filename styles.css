@@ -255,33 +255,6 @@ body[data-device-mode="tablet"] .nav-button {
   text-align: left;
 }
 
-body[data-device-mode="tablet"] .tablet-device-control {
-  display: grid;
-  gap: 7px;
-  margin-top: auto;
-  padding: 12px 4px 4px;
-  border-top: 1px solid var(--line);
-}
-
-body[data-device-mode="tablet"] .tablet-device-control span {
-  color: var(--quiet);
-  font-size: 10px;
-  font-weight: 700;
-  text-transform: uppercase;
-}
-
-body[data-device-mode="tablet"] .tablet-device-control button {
-  min-height: 42px;
-  padding: 8px 10px;
-  border: 1px solid #d9ddcf;
-  border-radius: 12px;
-  color: var(--sage-dark);
-  background: var(--sage-pale);
-  font-size: 11px;
-  font-weight: 700;
-  text-align: left;
-}
-
 body[data-device-mode="tablet"] .nav-button svg {
   width: 20px;
   height: 20px;
@@ -1544,8 +1517,65 @@ body[data-device-mode="tablet"] .quick-note-fab {
   display: none;
 }
 
-.tablet-device-control {
+.tablet-preview-control {
   display: none;
+}
+
+body[data-device-mode="tablet"] .tablet-preview-control {
+  position: fixed;
+  z-index: 60;
+  top: 32px;
+  left: 24px;
+  display: grid;
+  gap: 8px;
+  width: 146px;
+  padding: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.72);
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(18px);
+}
+
+body[data-device-mode="tablet"] .tablet-preview-control p {
+  margin: 0;
+  color: var(--quiet);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+body[data-device-mode="tablet"] .tablet-preview-control button {
+  min-height: 40px;
+  padding: 8px 10px;
+  border: 1px solid #d9ddcf;
+  border-radius: 12px;
+  color: var(--sage-dark);
+  background: var(--sage-pale);
+  font-size: 11px;
+  font-weight: 700;
+  text-align: left;
+}
+
+@media (max-width: 1319px) and (min-width: 761px) {
+  body[data-device-mode="tablet"] .workbench {
+    padding-top: 80px;
+  }
+
+  body[data-device-mode="tablet"] .device-shell {
+    height: min(720px, calc(100vh - 112px));
+  }
+
+  body[data-device-mode="tablet"] .tablet-preview-control {
+    top: 14px;
+    left: 50%;
+    display: flex;
+    align-items: center;
+    width: auto;
+    padding: 7px 9px;
+    transform: translateX(-50%);
+  }
 }
 
 .nav-button {
@@ -1954,7 +1984,7 @@ fieldset.field {
     border-right: 0;
   }
 
-  body[data-device-mode="tablet"] .tablet-device-control {
+  body[data-device-mode="tablet"] .tablet-preview-control {
     display: none;
   }
 
